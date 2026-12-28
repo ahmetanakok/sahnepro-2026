@@ -67,7 +67,6 @@
 
     button { padding: 7px 11px; cursor: pointer; }
     button:hover { border-color: var(--accent); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.active { background: var(--accent); border-color: var(--accent); color: #06131f; font-weight: 700; }
     button.key-active { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 700; }
     button.danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
@@ -91,9 +90,7 @@
 
     .cats { display: flex; flex-wrap: wrap; gap: 6px; }
     .cats button { font-size: 12px; padding: 5px 9px; border-radius: 999px; }
-    .search-row { display: flex; gap: 6px; }
-    #searchInput { flex: 1; min-width: 0; padding: 8px 10px; }
-    #googleSearchBtn { padding: 8px 10px; white-space: nowrap; }
+    #searchInput { width: 100%; padding: 8px 10px; }
     #songCount { font-size: 12px; color: var(--muted); }
     #songList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 
@@ -194,16 +191,16 @@
   <header>
     <div class="brand">
       <h1>SahnePro</h1>
-      <span id="statusBadge" class="badge">Bağlanıyor...</span>
+      <span id="statusBadge" class="badge">Çevrimdışı (Yerel)</span>
     </div>
     <div class="top-actions">
-      <button id="clockBtn" type="button">--:--:--</button>
-      <button id="weatherBtn" type="button">Hava</button>
-      <button id="refreshBtn" type="button">Yenile</button>
-      <button id="newSongBtn" type="button">+ Yeni</button>
-      <button id="editSongBtn" type="button">Düzenle</button>
-      <button id="exportBtn" type="button">Dışa Aktar</button>
-      <button id="importBtn" type="button">İçe Aktar</button>
+      <button id="clockBtn">--:--:--</button>
+      <button id="weatherBtn">Hava</button>
+      <button id="refreshBtn">Yenile</button>
+      <button id="newSongBtn">+ Yeni</button>
+      <button id="editSongBtn">Düzenle</button>
+      <button id="exportBtn">Dışa Aktar</button>
+      <button id="importBtn">İçe Aktar</button>
       <input id="importFile" type="file" accept=".json" hidden />
     </div>
   </header>
@@ -211,10 +208,7 @@
   <div class="layout">
     <aside>
       <div class="cats" id="catBar"></div>
-      <div class="search-row">
-        <input id="searchInput" type="search" placeholder="Şarkı veya akor ara..." />
-        <button id="googleSearchBtn" type="button" title="Google'da Ara">Google</button>
-      </div>
+      <input id="searchInput" type="search" placeholder="Şarkı veya akor ara..." />
       <div id="songCount">0 şarkı</div>
       <div id="songList"></div>
     </aside>
@@ -227,11 +221,11 @@
             <div class="meta" id="songMetaView">-</div>
           </div>
           <div class="controls">
-            <button id="fontMinusBtn" type="button">A-</button>
-            <button id="fontPlusBtn" type="button">A+</button>
-            <button id="transMinusBtn" type="button">-1</button>
-            <button id="transResetBtn" type="button">0</button>
-            <button id="transPlusBtn" type="button">+1</button>
+            <button id="fontMinusBtn">A-</button>
+            <button id="fontPlusBtn">A+</button>
+            <button id="transMinusBtn">-1</button>
+            <button id="transResetBtn">0</button>
+            <button id="transPlusBtn">+1</button>
           </div>
         </div>
 
@@ -251,9 +245,9 @@
           </div>
           <textarea id="editLyrics" placeholder="Akor ve sözleri yapıştırın (boşluklar birebir korunur)..."></textarea>
           <div class="controls">
-            <button id="saveEditBtn" class="active" type="button">Kaydet</button>
-            <button id="cancelEditBtn" type="button">İptal</button>
-            <button id="deleteSongBtn" class="danger" type="button">Sil</button>
+            <button id="saveEditBtn" class="active">Kaydet</button>
+            <button id="cancelEditBtn">İptal</button>
+            <button id="deleteSongBtn" class="danger">Sil</button>
           </div>
         </div>
       </div>
@@ -263,16 +257,14 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    // === SUPABASE AYARLARI (Önce localStorage'a bakar) ===
-    const DEFAULT_SUPABASE_URL = "https://mejzodvjgigeqmuljwup.supabase.co";
-    const SUPABASE_URL = (localStorage.getItem("sahnepro_sb_url") || DEFAULT_SUPABASE_URL).trim();
-    const SUPABASE_ANON_KEY = (localStorage.getItem("sahnepro_sb_key") || "").trim();
-    // =====================================================
+    // === BURAYA KENDİ SUPABASE BİLGİLERİNİ YAZ ===
+    const SUPABASE_URL = "https://mejzodvjgigeqmuljwup.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1lanpvZHZqZ2lnZXFtdWxqd3VwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNzUxODYsImV4cCI6MjExMzc1MTE4Nn0.q-jCFMWpkhH8PWQCl7e8zIZDdUFYC1XMP5-7GHiCXFI";
+    // ==============================================
 
     const STORAGE_KEY = "sahnepro_songs_v3";
     const OLD_STORAGE_KEYS = ["sahnepro_songs_v2", "sahnepro_songs_v1", "sahnepro_songs", "songs"];
     const CATEGORIES = ["TÜMÜ", "THM", "OYUN HAVALARI", "FANTEZİ", "ÖZGÜN"];
-    const SONG_CATEGORIES = CATEGORIES.filter((c) => c !== "TÜMÜ");
     const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_MAP = { Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#" };
     const mod12 = (n) => ((n % 12) + 12) % 12;
@@ -281,7 +273,6 @@
       category: "TÜMÜ",
       search: "",
       selectedId: null,
-      draftSong: null,
       transpose: 0,
       fontSize: 17,
       editing: false,
@@ -290,6 +281,7 @@
 
     const $ = (id) => document.getElementById(id);
 
+    // Eski/farklı alan adlarından sözleri otomatik yakala
     function getSongLyrics(song) {
       if (!song) return "";
       const val =
@@ -305,37 +297,13 @@
       return typeof val === "string" ? val : String(val);
     }
 
-    function normalizeCategory(cat) {
-      const val = String(cat || "THM").trim().toLocaleUpperCase("tr");
-      return SONG_CATEGORIES.includes(val) ? val : "THM";
-    }
-
     function normalizeSong(s, i = 0) {
       return {
-        id: String(s?.id || `song_${Date.now()}_${i}`),
-        title: String(s?.title || s?.name || s?.baslik || "İSİMSİZ").trim() || "İSİMSİZ",
-        category: normalizeCategory(s?.category || s?.tur),
+        id: s?.id || `song_${Date.now()}_${i}`,
+        title: s?.title || s?.name || s?.baslik || "İSİMSİZ",
+        category: s?.category || s?.tur || "THM",
         lyrics: getSongLyrics(s)
       };
-    }
-
-    function dedupeSongs(list) {
-      const seen = new Map();
-      for (let i = 0; i < list.length; i++) {
-        const s = normalizeSong(list[i], i);
-        const idKey = s.id ? `id:${s.id}` : null;
-        const catTitleKey = `tc:${s.category}__${s.title.trim().toLocaleLowerCase("tr")}`;
-        const prev = (idKey && seen.get(idKey)) || seen.get(catTitleKey);
-        if (!prev) {
-          if (idKey) seen.set(idKey, s);
-          seen.set(catTitleKey, s);
-        } else if (!prev.lyrics && s.lyrics) {
-          prev.lyrics = s.lyrics;
-          prev.category = s.category;
-          prev.title = s.title;
-        }
-      }
-      return Array.from(new Set(seen.values()));
     }
 
     function showToast(msg) {
@@ -405,13 +373,14 @@
     }
 
     function loadLocal() {
-      for (const key of [STORAGE_KEY, ...OLD_STORAGE_KEYS]) {
+      const keysToTry = [STORAGE_KEY, ...OLD_STORAGE_KEYS];
+      for (const key of keysToTry) {
         try {
           const raw = localStorage.getItem(key);
           if (!raw) continue;
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length) {
-            state.songs = dedupeSongs(parsed);
+            state.songs = parsed.map((s, i) => normalizeSong(s, i));
             saveLocal();
             return;
           }
@@ -420,7 +389,7 @@
     }
 
     function hasSupabase() {
-      return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("BURAYA_"));
+      return SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("BURAYA_");
     }
 
     function sbHeaders(extra = {}) {
@@ -439,28 +408,15 @@
     }
 
     async function pullFromSupabase() {
-      if (!hasSupabase()) {
-        setBadge("Çevrimdışı (Anahtar Eksik)", "err");
-        return;
-      }
-      setBadge("Bağlanıyor...");
+      if (!hasSupabase()) { setBadge("Çevrimdışı (Yerel)"); return; }
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/songs?select=*&order=title.asc`, {
-          headers: sbHeaders({ "Cache-Control": "no-cache" })
-        });
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/songs?select=id,title,category,lyrics&order=title.asc`, { headers: sbHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
-          state.songs = dedupeSongs(rows);
+          state.songs = rows.map((s, i) => normalizeSong(s, i));
           saveLocal();
-          if (state.category !== "TÜMÜ") {
-            const catSongs = state.songs.filter((s) => s.category === state.category);
-            if (!catSongs.some((s) => s.id === state.selectedId)) {
-              state.selectedId = catSongs[0]?.id || null;
-            }
-          } else if (!state.songs.some((s) => s.id === state.selectedId)) {
-            state.selectedId = state.songs[0].id;
-          }
+          if (!state.selectedId) state.selectedId = state.songs[0].id;
         }
         setBadge("Supabase Bağlı", "ok");
         render();
@@ -470,63 +426,31 @@
     }
 
     async function upsertSongToSupabase(song) {
-      if (!hasSupabase()) throw new Error("Supabase anahtarı tanımlı değil");
+      if (!hasSupabase()) return;
       const res = await fetch(`${SUPABASE_URL}/rest/v1/songs`, {
         method: "POST",
         headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=minimal" }),
-        body: JSON.stringify({
-          id: song.id,
-          title: song.title,
-          category: normalizeCategory(song.category),
-          lyrics: getSongLyrics(song)
-        })
+        body: JSON.stringify({ id: song.id, title: song.title, category: song.category, lyrics: getSongLyrics(song) })
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
     async function deleteSongFromSupabase(id) {
-      if (!hasSupabase()) throw new Error("Supabase anahtarı tanımlı değil");
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/songs?id=eq.${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers: sbHeaders()
-      });
+      if (!hasSupabase()) return;
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/songs?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", headers: sbHeaders() });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
-    function getFilteredSongs() {
-      const q = state.search.trim().toLocaleLowerCase("tr");
-      return state.songs.filter((s) => {
-        const catOk = state.category === "TÜMÜ" || normalizeCategory(s.category) === state.category;
-        const text = getSongLyrics(s);
-        const searchOk = !q || (s.title || "").toLocaleLowerCase("tr").includes(q) || text.toLocaleLowerCase("tr").includes(q);
-        return catOk && searchOk;
-      });
-    }
-
-    function getSelectedSong() {
-      if (state.draftSong) return state.draftSong;
-      return state.songs.find((s) => s.id === state.selectedId) || null;
-    }
+    function getSelectedSong() { return state.songs.find((s) => s.id === state.selectedId) || null; }
 
     function renderCategories() {
       const bar = $("catBar");
       bar.innerHTML = "";
       for (const cat of CATEGORIES) {
         const btn = document.createElement("button");
-        btn.type = "button";
         btn.textContent = cat;
         if (state.category === cat) btn.className = "active";
-        btn.onclick = () => {
-          state.category = cat;
-          state.draftSong = null;
-          state.editing = false;
-          state.transpose = 0;
-          const filtered = getFilteredSongs();
-          if (!filtered.some((s) => s.id === state.selectedId)) {
-            state.selectedId = filtered[0]?.id || null;
-          }
-          render();
-        };
+        btn.onclick = () => { state.category = cat; render(); };
         bar.appendChild(btn);
       }
     }
@@ -539,7 +463,6 @@
       const activeRoot = baseRoot ? NOTES[mod12(noteIndex(baseRoot) + state.transpose)] : null;
       for (const note of NOTES) {
         const btn = document.createElement("button");
-        btn.type = "button";
         btn.textContent = note;
         if (activeRoot === note) btn.className = "key-active";
         btn.onclick = () => {
@@ -554,22 +477,21 @@
     }
 
     function renderList() {
-      const filtered = getFilteredSongs();
+      const q = state.search.trim().toLocaleLowerCase("tr");
+      const filtered = state.songs.filter((s) => {
+        const catOk = state.category === "TÜMÜ" || s.category === state.category;
+        const text = getSongLyrics(s);
+        const searchOk = !q || (s.title || "").toLocaleLowerCase("tr").includes(q) || text.toLocaleLowerCase("tr").includes(q);
+        return catOk && searchOk;
+      });
       $("songCount").textContent = `${filtered.length} şarkı`;
       const list = $("songList");
       list.innerHTML = "";
       for (const song of filtered) {
         const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "song-item" + (!state.draftSong && song.id === state.selectedId ? " selected" : "");
-        btn.innerHTML = `<span class="song-title">${escapeHtml(song.title)}</span><span class="song-cat">${escapeHtml(normalizeCategory(song.category))}</span>`;
-        btn.onclick = () => {
-          state.draftSong = null;
-          state.selectedId = song.id;
-          state.transpose = 0;
-          state.editing = false;
-          render();
-        };
+        btn.className = "song-item" + (song.id === state.selectedId ? " selected" : "");
+        btn.innerHTML = `<span class="song-title">${escapeHtml(song.title)}</span><span class="song-cat">${escapeHtml(song.category || "")}</span>`;
+        btn.onclick = () => { state.selectedId = song.id; state.transpose = 0; state.editing = false; render(); };
         list.appendChild(btn);
       }
     }
@@ -583,7 +505,7 @@
 
       if (!song) {
         $("songTitleView").textContent = "Şarkı Seçin";
-        $("songMetaView").textContent = state.category === "TÜMÜ" ? "-" : `Kategori: ${state.category}`;
+        $("songMetaView").textContent = "-";
         lyricsEl.innerHTML = 'Soldan bir şarkı seçin veya "+ Yeni" ile ekleyin.';
         editorEl.classList.remove("open");
         lyricsEl.style.display = "block";
@@ -591,18 +513,15 @@
       }
 
       const text = getSongLyrics(song);
-      const cat = normalizeCategory(song.category);
       const baseRoot = getFirstChordRoot(text);
       const currentRoot = baseRoot ? NOTES[mod12(noteIndex(baseRoot) + state.transpose)] : "-";
       $("songTitleView").textContent = song.title;
-      $("songMetaView").textContent = `${cat} • Orijinal: ${baseRoot || "-"} • Aktif Ton: ${currentRoot} • Transpoze: ${state.transpose > 0 ? "+" : ""}${state.transpose}`;
+      $("songMetaView").textContent = `${song.category} • Orijinal: ${baseRoot || "-"} • Aktif Ton: ${currentRoot} • Transpoze: ${state.transpose > 0 ? "+" : ""}${state.transpose}`;
 
       if (state.editing) {
         $("editTitle").value = song.title;
-        $("editCategory").value = cat;
+        $("editCategory").value = song.category || "THM";
         $("editLyrics").value = text;
-        $("deleteSongBtn").style.display = "inline-block";
-        $("deleteSongBtn").disabled = Boolean(state.draftSong);
         editorEl.classList.add("open");
         lyricsEl.style.display = "none";
       } else {
@@ -615,13 +534,8 @@
     function render() { renderCategories(); renderList(); renderSheet(); }
 
     setInterval(() => { $("clockBtn").textContent = new Date().toLocaleTimeString("tr-TR"); }, 1000);
-    $("weatherBtn").onclick = () => window.open("https://www.mgm.gov.tr/", "_blank", "noopener");
+    $("weatherBtn").onclick = () => window.open("https://www.mgm.gov.tr/", "_blank");
     $("searchInput").oninput = (e) => { state.search = e.target.value; renderList(); };
-    $("googleSearchBtn").onclick = () => {
-      const q = ($("searchInput").value || $("editTitle").value || "").trim();
-      const query = q ? `${q} akor sözleri` : "türkü akor sözleri";
-      window.open("https://www.google.com/search?q=" + encodeURIComponent(query), "_blank", "noopener");
-    };
     $("refreshBtn").onclick = pullFromSupabase;
     $("fontMinusBtn").onclick = () => { state.fontSize = Math.max(12, state.fontSize - 1); renderSheet(); };
     $("fontPlusBtn").onclick = () => { state.fontSize = Math.min(30, state.fontSize + 1); renderSheet(); };
@@ -630,104 +544,39 @@
     $("transPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
 
     $("newSongBtn").onclick = () => {
-      const targetCategory = state.category === "TÜMÜ" ? "THM" : state.category;
-      state.draftSong = {
-        id: "song_" + Date.now(),
-        title: "",
-        category: targetCategory,
-        lyrics: ""
-      };
-      state.transpose = 0;
-      state.editing = true;
-      render();
-      $("editTitle").focus();
+      const id = "song_" + Date.now();
+      state.songs.unshift({ id, title: "YENİ ŞARKI", category: "THM", lyrics: "Gm\nSözleri buraya yazın..." });
+      state.selectedId = id; state.transpose = 0; state.editing = true; render();
     };
-
-    $("editSongBtn").onclick = () => {
-      if (getSelectedSong()) {
-        state.editing = !state.editing;
-        renderSheet();
-      }
-    };
-
-    $("cancelEditBtn").onclick = () => {
-      state.draftSong = null;
-      state.editing = false;
-      render();
-    };
+    $("editSongBtn").onclick = () => { if (getSelectedSong()) { state.editing = !state.editing; renderSheet(); } };
+    $("cancelEditBtn").onclick = () => { state.editing = false; renderSheet(); };
 
     $("saveEditBtn").onclick = async () => {
-      const current = getSelectedSong();
-      if (!current) return;
-
-      const title = $("editTitle").value.trim() || "İSİMSİZ";
-      const category = normalizeCategory($("editCategory").value);
-      const lyrics = $("editLyrics").value;
-
-      const savedSong = {
-        id: current.id,
-        title,
-        category,
-        lyrics
-      };
-
-      if (state.draftSong) {
-        state.songs.unshift(savedSong);
-        state.draftSong = null;
-      } else {
-        const idx = state.songs.findIndex((s) => s.id === savedSong.id);
-        if (idx !== -1) state.songs[idx] = savedSong;
-        else state.songs.unshift(savedSong);
-      }
-
-      state.songs = dedupeSongs(state.songs);
-      state.selectedId = savedSong.id;
-      state.category = category;
-      state.editing = false;
-      saveLocal();
-      render();
-
-      try {
-        await upsertSongToSupabase(savedSong);
-        setBadge("Supabase Bağlı", "ok");
-        showToast(`"${savedSong.title}" yalnızca ${category} kategorisine kaydedildi.`);
-      } catch (err) {
-        setBadge(`Çevrimdışı (${err.message})`, "err");
-        showToast(`Yerel kaydedildi (${category}), Supabase hatası: ${err.message}`);
-      }
+      const song = getSelectedSong();
+      if (!song) return;
+      song.title = $("editTitle").value.trim() || "İSİMSİZ";
+      song.category = $("editCategory").value;
+      song.lyrics = $("editLyrics").value;
+      saveLocal(); state.editing = false; render();
+      try { await upsertSongToSupabase(song); setBadge("Supabase Bağlı", "ok"); showToast("Kaydedildi ve eşitlendi."); }
+      catch (err) { showToast("Yerel kaydedildi, Supabase hatası: " + err.message); }
     };
 
     $("deleteSongBtn").onclick = async () => {
-      if (state.draftSong) {
-        state.draftSong = null;
-        state.editing = false;
-        render();
-        return;
-      }
       const song = getSelectedSong();
       if (!song || !confirm(`"${song.title}" silinsin mi?`)) return;
       state.songs = state.songs.filter((s) => s.id !== song.id);
-      const filtered = getFilteredSongs();
-      state.selectedId = filtered[0]?.id || state.songs[0]?.id || null;
-      state.editing = false;
-      saveLocal();
-      render();
-      try {
-        await deleteSongFromSupabase(song.id);
-        setBadge("Supabase Bağlı", "ok");
-        showToast("Şarkı silindi.");
-      } catch (err) {
-        setBadge(`Çevrimdışı (${err.message})`, "err");
-        showToast("Yerelden silindi, Supabase hatası: " + err.message);
-      }
+      state.selectedId = state.songs[0]?.id || null;
+      state.editing = false; saveLocal(); render();
+      try { await deleteSongFromSupabase(song.id); showToast("Şarkı silindi."); }
+      catch (err) { showToast("Yerelden silindi, Supabase hatası: " + err.message); }
     };
 
     $("exportBtn").onclick = () => {
-      const stamp = new Date().toISOString().slice(0, 10);
       const blob = new Blob([JSON.stringify(state.songs, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `sahnepro-yedek-${stamp}.json`;
+      a.download = "sahnepro-yedek.json";
       a.click();
     };
 
@@ -738,28 +587,21 @@
       try {
         const list = JSON.parse(await file.text());
         if (!Array.isArray(list)) throw new Error("Geçersiz JSON");
-        state.songs = dedupeSongs(list);
-        state.draftSong = null;
-        state.selectedId = state.songs[0]?.id || null;
-        saveLocal();
-        render();
+        state.songs = list.map((s, i) => normalizeSong(s, i));
+        saveLocal(); state.selectedId = state.songs[0]?.id || null; render();
         if (hasSupabase()) {
           for (const s of state.songs) await upsertSongToSupabase(s);
           setBadge("Supabase Bağlı", "ok");
         }
-        showToast(`${state.songs.length} şarkı içe aktarıldı ve eşitlendi.`);
-      } catch (err) {
-        showToast("İçe aktarma hatası: " + err.message);
-      } finally {
-        e.target.value = "";
-      }
+        showToast(`${state.songs.length} şarkı içe aktarıldı.`);
+      } catch (err) { showToast("İçe aktarma hatası: " + err.message); }
+      finally { e.target.value = ""; }
     };
 
     loadLocal();
     if (state.songs.length) state.selectedId = state.songs[0].id;
     render();
     pullFromSupabase();
-    window.addEventListener("online", pullFromSupabase);
   </script>
 </body>
 </html>
