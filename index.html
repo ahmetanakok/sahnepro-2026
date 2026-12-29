@@ -19,7 +19,7 @@
       --chord: #fb923c;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -145,26 +145,83 @@
     .key-bar span { font-size: 12px; color: var(--muted); margin-right: 4px; }
     .key-bar button { padding: 5px 9px; min-width: 38px; font-size: 13px; }
 
-    .lyrics-view {
+    .lyrics-view,
+    #lyricsView {
       margin: 0;
-      padding: 14px;
+      padding: 28px 14px 16px;
       background: #080e1a;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-family: "Consolas", "Courier New", monospace;
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+      font-kerning: none;
+      font-variant-ligatures: none;
+      letter-spacing: 0;
       white-space: pre;
       overflow-x: auto;
-      line-height: 1.55;
+      overflow-wrap: normal;
+      word-break: normal;
+      tab-size: 4;
+      -moz-tab-size: 4;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-overflow-scrolling: touch;
       font-size: 17px;
       min-height: 120px;
     }
-    .chord-line { color: var(--chord); font-weight: 700; }
+
+    .line-pair {
+      display: flex;
+      flex-wrap: nowrap;
+      white-space: pre;
+      width: max-content;
+      min-width: 100%;
+      line-height: 1.4;
+      margin-top: 1.45em;
+    }
+    .line-pair:first-child { margin-top: 1.1em; }
+    .line-plain {
+      white-space: pre;
+      min-height: 1.25em;
+      line-height: 1.4;
+    }
+    .seg {
+      position: relative;
+      display: inline-block;
+      white-space: pre;
+    }
+    .seg[data-chord]::before {
+      content: attr(data-chord);
+      position: absolute;
+      top: -1.22em;
+      left: 0;
+      color: var(--chord);
+      font-weight: 700;
+      font-size: 0.92em;
+      line-height: 1;
+      user-select: none;
+      pointer-events: none;
+    }
+    .chord-line {
+      color: var(--chord);
+      font-weight: 700;
+      white-space: pre;
+      line-height: 1.4;
+    }
 
     .editor { display: none; flex-direction: column; gap: 10px; margin-top: 12px; }
     .editor.open { display: flex; }
     .editor-row { display: grid; grid-template-columns: 1fr 200px; gap: 10px; }
     .editor input, .editor select, .editor textarea { width: 100%; padding: 10px; }
-    .editor textarea { min-height: 360px; font-family: "Consolas", "Courier New", monospace; white-space: pre; line-height: 1.5; }
+    .editor textarea {
+      min-height: 360px;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+      white-space: pre;
+      overflow-x: auto;
+      tab-size: 4;
+      line-height: 1.5;
+      letter-spacing: 0;
+      font-variant-ligatures: none;
+    }
 
     .toast {
       position: fixed;
@@ -185,43 +242,14 @@
       aside { max-height: 280px; border-right: none; border-bottom: 1px solid var(--border); }
       .editor-row { grid-template-columns: 1fr; }
     }
-  </sty.lyrics-view,
-.sheet-lyrics,
-#lyricsInput,
-#songLyrics,
-pre.chords {
-  font-family: "JetBrains Mono", "Fira Code", "Courier New", Consolas, monospace !important;
-  white-space: pre !important;
-  overflow-x: auto !important;
-  overflow-wrap: normal !important;
-  word-break: normal !important;
-  tab-size: 4 !important;
-  line-height: 1.45 !important;
-  font-variant-ligatures: none !important;
-  letter-spacing: 0 !important;
-</style>
- .lyrics-view,
-#lyricsView {
-  font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace !important;
-  white-space: pre !important;
-  overflow-x: auto !important;
-  overflow-wrap: normal !important;
-  word-break: normal !important;
-  tab-size: 4 !important;
-  -moz-tab-size: 4 !important;
-  font-variant-ligatures: none !important;
-  letter-spacing: 0 !important;
-  -webkit-text-size-adjust: none !important;
-}
-
-@media (max-width: 768px) {
-  .lyrics-view,
-  #lyricsView {
-    font-size: 13px !important;
-    line-height: 1.45 !important;
-    -webkit-overflow-scrolling: touch;
-  }
-} 
+    @media (max-width: 768px) {
+      .lyrics-view,
+      #lyricsView {
+        font-size: 14px;
+        line-height: 1.45;
+      }
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -267,7 +295,7 @@ pre.chords {
 
         <div class="key-bar" id="keyBar"><span>Ton:</span></div>
 
-        <pre id="lyricsView" class="lyrics-view">Soldan bir şarkı seçin veya "+ Yeni" ile ekleyin.</pre>
+        <div id="lyricsView" class="lyrics-view">Soldan bir şarkı seçin veya "+ Yeni" ile ekleyin.</div>
 
         <div id="editor" class="editor">
           <div class="editor-row">
@@ -317,7 +345,6 @@ pre.chords {
 
     const $ = (id) => document.getElementById(id);
 
-    // Eski/farklı alan adlarından sözleri otomatik yakala
     function getSongLyrics(song) {
       if (!song) return "";
       const val =
@@ -396,12 +423,64 @@ pre.chords {
       return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    function extractChordsWithPos(line, semitones) {
+      const chords = [];
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(line)) !== null) {
+        if (isChordToken(m[0])) {
+          const text = semitones ? transposeChordToken(m[0], semitones) : m[0];
+          chords.push({ index: m.index, chord: text });
+        }
+      }
+      return chords;
+    }
+
     function renderLyricsHtml(lyrics, semitones) {
-      return (lyrics || "").split(/\r?\n/).map((line) =>
-        isChordLine(line)
-          ? `<span class="chord-line">${escapeHtml(transposeChordLine(line, semitones))}</span>`
-          : escapeHtml(line)
-      ).join("\n");
+      const lines = (lyrics || "").replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        const cur = lines[i];
+        const next = lines[i + 1];
+
+        if (isChordLine(cur) && next !== undefined && next.trim() !== "" && !isChordLine(next)) {
+          const chords = extractChordsWithPos(cur, semitones);
+          if (!chords.length) {
+            out.push(`<div class="line-plain">${escapeHtml(next)}</div>`);
+            i++;
+            continue;
+          }
+
+          const maxIdx = Math.max(next.length, ...chords.map(c => c.index + 1));
+          const padded = next.padEnd(maxIdx, " ");
+          const cuts = [0, ...chords.map(c => c.index), padded.length]
+            .filter((v, idx, arr) => arr.indexOf(v) === idx)
+            .sort((a, b) => a - b);
+
+          let html = `<div class="line-pair">`;
+          for (let j = 0; j < cuts.length - 1; j++) {
+            const start = cuts[j];
+            const end = cuts[j + 1];
+            const segText = escapeHtml(padded.slice(start, end));
+            const match = chords.find(c => c.index === start);
+            if (match) {
+              html += `<span class="seg" data-chord="${escapeHtml(match.chord)}">${segText}</span>`;
+            } else {
+              html += `<span class="seg">${segText}</span>`;
+            }
+          }
+          html += `</div>`;
+          out.push(html);
+          i++;
+        } else if (isChordLine(cur)) {
+          out.push(`<div class="chord-line">${escapeHtml(transposeChordLine(cur, semitones))}</div>`);
+        } else {
+          out.push(`<div class="line-plain">${escapeHtml(cur || " ")}</div>`);
+        }
+      }
+
+      return out.join("");
     }
 
     function saveLocal() {
