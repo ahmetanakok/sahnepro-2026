@@ -468,7 +468,6 @@
             <button id="mFontPlusBtn" type="button">A+</button>
             <button id="mResetBtn" type="button" title="Standart boyut">Std</button>
             <button id="mTransMinusBtn" type="button">-1</button>
-            <button id="mTransResetBtn" type="button">0</button>
             <button id="mTransPlusBtn" type="button">+1</button>
           </div>
         </div>
@@ -631,6 +630,27 @@
 
     function normalizeTitleKey(title) {
       return (title || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
+    }
+
+    function compareTurkishTitle(a, b) {
+      const ta = (a.title || (a.isDraft ? "Yeni Şarkı (Taslak)" : "İSİMSİZ")).trim();
+      const tb = (b.title || (b.isDraft ? "Yeni Şarkı (Taslak)" : "İSİMSİZ")).trim();
+      return ta.localeCompare(tb, "tr", { sensitivity: "base" });
+    }
+
+    function sortSongsAlphabetically() {
+      const catOrder = new Map(CATEGORIES.slice(1).map((c, idx) => [c, idx]));
+      const drafts = state.songs.filter((s) => s.isDraft);
+      const saved = state.songs.filter((s) => !s.isDraft);
+      saved.sort((a, b) => {
+        const ca = catOrder.has(a.category) ? catOrder.get(a.category) : 999;
+        const cb = catOrder.has(b.category) ? catOrder.get(b.category) : 999;
+        if (ca !== cb) return ca - cb;
+        const catCmp = (a.category || "").localeCompare(b.category || "", "tr", { sensitivity: "base" });
+        if (catCmp !== 0) return catCmp;
+        return compareTurkishTitle(a, b);
+      });
+      state.songs = [...drafts, ...saved];
     }
 
     function getTodayStamp() {
@@ -805,6 +825,7 @@
     }
 
     function saveLocal() {
+      sortSongsAlphabetically();
       const persisted = state.songs.filter((s) => !s.isDraft);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
     }
@@ -931,6 +952,7 @@
         $("songList").innerHTML = "";
         return;
       }
+      sortSongsAlphabetically();
       const q = state.search.trim().toLocaleLowerCase("tr");
       const filtered = state.songs.filter((s) => {
         const catOk = state.category === "TÜMÜ" || s.category === state.category;
@@ -939,6 +961,19 @@
         const searchOk = !q || label.toLocaleLowerCase("tr").includes(q) || text.toLocaleLowerCase("tr").includes(q);
         return catOk && searchOk;
       });
+
+      const catOrder = new Map(CATEGORIES.slice(1).map((c, idx) => [c, idx]));
+      filtered.sort((a, b) => {
+        if (state.category === "TÜMÜ") {
+          const ca = catOrder.has(a.category) ? catOrder.get(a.category) : 999;
+          const cb = catOrder.has(b.category) ? catOrder.get(b.category) : 999;
+          if (ca !== cb) return ca - cb;
+          const catCmp = (a.category || "").localeCompare(b.category || "", "tr", { sensitivity: "base" });
+          if (catCmp !== 0) return catCmp;
+        }
+        return compareTurkishTitle(a, b);
+      });
+
       $("songCount").textContent = `${filtered.length} şarkı`;
       const list = $("songList");
       list.innerHTML = "";
@@ -1097,8 +1132,10 @@
       delete song.isDraft;
       state.fontSize = STD_DESKTOP_FONT;
       state.mobileFontSize = STD_MOBILE_FONT;
-      saveLocal(); state.editing = false; render();
-      try { await upsertSongToSupabase(song); setBadge("Supabase Bağlı", "ok"); showToast("Standart formatta kaydedildi."); }
+      saveLocal();
+      state.editing = false;
+      render();
+      try { await upsertSongToSupabase(song); setBadge("Supabase Bağlı", "ok"); showToast("Alfabetik sıraya göre kaydedildi."); }
       catch (err) { showToast("Yerel kaydedildi, Supabase hatası: " + err.message); }
     };
 
@@ -1113,6 +1150,7 @@
     };
 
     $("exportBtn").onclick = () => {
+      sortSongsAlphabetically();
       const blob = new Blob([JSON.stringify(state.songs.filter((s) => !s.isDraft), null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -1133,7 +1171,7 @@
           for (const s of state.songs) await upsertSongToSupabase(s);
           setBadge("Supabase Bağlı", "ok");
         }
-        showToast(`${state.songs.length} şarkı içe aktarıldı.`);
+        showToast(`${state.songs.length} şarkı alfabetik sırayla içe aktarıldı.`);
       } catch (err) { showToast("İçe aktarma hatası: " + err.message); }
       finally { e.target.value = ""; }
     };
