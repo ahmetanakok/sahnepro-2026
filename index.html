@@ -827,7 +827,9 @@
     function saveLocal() {
       sortSongsAlphabetically();
       const persisted = state.songs.filter((s) => !s.isDraft);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+      } catch {}
     }
 
     function loadLocal() {
@@ -885,6 +887,7 @@
         render();
       } catch (err) {
         setBadge(`Çevrimdışı (${err.message})`, "err");
+        renderCategories();
       }
     }
 
@@ -908,9 +911,11 @@
 
     function renderCategories() {
       const bar = $("catBar");
+      if (!bar) return;
       bar.innerHTML = "";
       for (const cat of CATEGORIES) {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.textContent = cat;
         btn.dataset.cat = cat;
         if (state.category === cat && !isCategoryHomeActive()) btn.className = "active";
@@ -933,6 +938,7 @@
       const activeRoot = baseRoot ? NOTES[mod12(noteIndex(baseRoot) + state.transpose)] : null;
       for (const note of NOTES) {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.textContent = note;
         if (activeRoot === note) btn.className = "key-active";
         btn.onclick = () => {
@@ -979,6 +985,7 @@
       list.innerHTML = "";
       for (const song of filtered) {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "song-item" + (song.id === state.selectedId ? " selected" : "");
         const titleText = song.title || (song.isDraft ? "Yeni Şarkı (Taslak)" : "İSİMSİZ");
         btn.innerHTML = `<span class="song-title">${escapeHtml(titleText)}</span><span class="song-cat">${escapeHtml(song.category || "")}</span>`;
@@ -1030,7 +1037,11 @@
       syncLayoutClasses();
     }
 
-    function render() { renderCategories(); renderList(); renderSheet(); }
+    function render() {
+      try { renderCategories(); } catch {}
+      try { renderList(); } catch {}
+      try { renderSheet(); } catch {}
+    }
 
     $("mobileBackBtn").onclick = () => {
       if (history.state?.sahneReader) {
