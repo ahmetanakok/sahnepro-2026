@@ -85,6 +85,20 @@
       min-height: 0;
     }
 
+    /* Ana sayfa modu: şarkı seçili değilken söz/akor alanı tamamen gizlenir */
+    body.home-mode .layout {
+      grid-template-columns: 1fr;
+    }
+    body.home-mode aside {
+      border-right: none;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    body.home-mode main {
+      display: none !important;
+    }
+
     aside {
       border-right: 1px solid var(--border);
       background: var(--panel);
@@ -143,7 +157,8 @@
       min-width: 0;
       flex: 1;
     }
-    #mobileBackBtn {
+    #mobileBackBtn,
+    #desktopBackBtn {
       padding: 6px 10px;
       font-weight: 700;
       background: var(--panel-2);
@@ -175,6 +190,12 @@
       align-items: flex-start;
       gap: 10px;
       margin-bottom: 10px;
+    }
+    .sheet-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .sheet-head h2 { margin: 0 0 2px; font-size: 22px; }
     .meta { font-size: 12px; color: var(--muted); }
@@ -281,7 +302,7 @@
 
     @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; }
-      aside { max-height: 280px; border-right: none; border-bottom: 1px solid var(--border); }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
       .editor-row { grid-template-columns: 1fr; }
     }
     @media (max-width: 768px) {
@@ -348,7 +369,7 @@
     }
   </style>
 </head>
-<body>
+<body class="home-mode">
   <header>
     <div class="brand">
       <h1>SahnePro</h1>
@@ -394,9 +415,12 @@
         </div>
 
         <div class="sheet-head">
-          <div>
-            <h2 id="songTitleView">Şarkı Seçin</h2>
-            <div class="meta" id="songMetaView">-</div>
+          <div class="sheet-head-left">
+            <button id="desktopBackBtn" type="button">← Geri</button>
+            <div>
+              <h2 id="songTitleView">Şarkı Seçin</h2>
+              <div class="meta" id="songMetaView">-</div>
+            </div>
           </div>
           <div class="controls">
             <button id="fontMinusBtn">A-</button>
@@ -410,7 +434,7 @@
 
         <div class="key-bar" id="keyBar"><span>Ton:</span></div>
 
-        <div id="lyricsView" class="lyrics-view">Soldan bir şarkı seçin veya "+ Yeni" ile ekleyin.</div>
+        <div id="lyricsView" class="lyrics-view"></div>
 
         <div id="editor" class="editor">
           <div class="editor-row">
@@ -470,12 +494,14 @@
       return window.innerWidth <= 768;
     }
 
-    function syncMobileReaderClass() {
-      const active = state.mobileReaderOpen && isMobileViewport() && !!getSelectedSong() && !state.editing;
-      document.body.classList.toggle("mobile-reader-open", active);
+    function syncLayoutClasses() {
+      const hasSong = !!getSelectedSong();
+      document.body.classList.toggle("home-mode", !hasSong);
+      const mobileActive = state.mobileReaderOpen && isMobileViewport() && hasSong && !state.editing;
+      document.body.classList.toggle("mobile-reader-open", mobileActive);
     }
 
-    function openMobileReader(songId, pushHistory = true) {
+    function openSongView(songId, pushHistory = true) {
       state.selectedId = songId;
       state.transpose = 0;
       state.editing = false;
@@ -491,21 +517,22 @@
       window.scrollTo(0, 0);
     }
 
-    function closeMobileReader() {
+    function goHome() {
+      state.selectedId = null;
+      state.editing = false;
       state.mobileReaderOpen = false;
       render();
       window.scrollTo(0, 0);
     }
 
     window.addEventListener("popstate", () => {
-      if (state.mobileReaderOpen) {
-        state.mobileReaderOpen = false;
-        render();
+      if (state.mobileReaderOpen || state.selectedId) {
+        goHome();
       }
     });
 
     window.addEventListener("resize", () => {
-      syncMobileReaderClass();
+      syncLayoutClasses();
       renderSheet();
     });
 
@@ -759,8 +786,8 @@
           const remoteSongs = rows.map((s, i) => normalizeSong(s, i));
           state.songs = [...drafts, ...remoteSongs];
           saveLocal();
-          if (!state.selectedId || !state.songs.some((s) => s.id === state.selectedId)) {
-            state.selectedId = state.songs[0].id;
+          if (state.selectedId && !state.songs.some((s) => s.id === state.selectedId)) {
+            state.selectedId = null;
           }
         }
         setBadge("Supabase Bağlı", "ok");
@@ -839,7 +866,7 @@
         btn.className = "song-item" + (song.id === state.selectedId ? " selected" : "");
         const titleText = song.title || (song.isDraft ? "Yeni Şarkı (Taslak)" : "İSİMSİZ");
         btn.innerHTML = `<span class="song-title">${escapeHtml(titleText)}</span><span class="song-cat">${escapeHtml(song.category || "")}</span>`;
-        btn.onclick = () => openMobileReader(song.id, true);
+        btn.onclick = () => openSongView(song.id, true);
         list.appendChild(btn);
       }
     }
@@ -853,13 +880,13 @@
       renderKeyBar(song);
 
       if (!song) {
-        $("songTitleView").textContent = "Şarkı Seçin";
-        $("songMetaView").textContent = "-";
+        $("songTitleView").textContent = "";
+        $("songMetaView").textContent = "";
         $("mobileSongLabel").textContent = "";
-        lyricsEl.innerHTML = 'Soldan bir şarkı seçin veya "+ Yeni" ile ekleyin.';
+        lyricsEl.innerHTML = "";
         editorEl.classList.remove("open");
-        lyricsEl.style.display = "block";
-        syncMobileReaderClass();
+        lyricsEl.style.display = "none";
+        syncLayoutClasses();
         return;
       }
 
@@ -884,7 +911,7 @@
         lyricsEl.style.display = "block";
       }
 
-      syncMobileReaderClass();
+      syncLayoutClasses();
     }
 
     function render() { renderCategories(); renderList(); renderSheet(); }
@@ -893,9 +920,10 @@
       if (history.state?.sahneReader) {
         history.back();
       } else {
-        closeMobileReader();
+        goHome();
       }
     };
+    $("desktopBackBtn").onclick = goHome;
 
     function stepFont(delta) {
       if (isMobileViewport()) {
@@ -942,12 +970,20 @@
       state.selectedId = id; state.transpose = 0; state.editing = true; state.mobileReaderOpen = false; render();
       setTimeout(() => $("editTitle").focus(), 0);
     };
-    $("editSongBtn").onclick = () => { if (getSelectedSong()) { state.editing = !state.editing; state.mobileReaderOpen = false; renderSheet(); } };
+    $("editSongBtn").onclick = () => {
+      if (!getSelectedSong()) {
+        showToast("Önce listeden bir şarkı seçin.");
+        return;
+      }
+      state.editing = !state.editing;
+      state.mobileReaderOpen = false;
+      renderSheet();
+    };
     $("cancelEditBtn").onclick = () => {
       const song = getSelectedSong();
       if (song?.isDraft && !song.title.trim() && !getSongLyrics(song).trim()) {
         state.songs = state.songs.filter((s) => s.id !== song.id);
-        state.selectedId = state.songs[0]?.id || null;
+        state.selectedId = null;
       }
       state.editing = false;
       render();
@@ -988,7 +1024,7 @@
       const song = getSelectedSong();
       if (!song || !confirm(`"${song.title || "Yeni Şarkı"}" silinsin mi?`)) return;
       state.songs = state.songs.filter((s) => s.id !== song.id);
-      state.selectedId = state.songs[0]?.id || null;
+      state.selectedId = null;
       state.editing = false; state.mobileReaderOpen = false; saveLocal(); render();
       try { await deleteSongFromSupabase(song.id); showToast("Şarkı silindi."); }
       catch (err) { showToast("Yerelden silindi, Supabase hatası: " + err.message); }
@@ -1010,7 +1046,7 @@
         const list = JSON.parse(await file.text());
         if (!Array.isArray(list)) throw new Error("Geçersiz JSON");
         state.songs = list.map((s, i) => normalizeSong(s, i));
-        saveLocal(); state.selectedId = state.songs[0]?.id || null; render();
+        saveLocal(); state.selectedId = null; render();
         if (hasSupabase()) {
           for (const s of state.songs) await upsertSongToSupabase(s);
           setBadge("Supabase Bağlı", "ok");
@@ -1021,7 +1057,6 @@
     };
 
     loadLocal();
-    if (state.songs.length) state.selectedId = state.songs[0].id;
     render();
     pullFromSupabase();
   </script>
