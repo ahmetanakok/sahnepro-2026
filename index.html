@@ -201,11 +201,14 @@
       user-select: none;
       pointer-events: none;
     }
-    .chord-line {
+     .chord-line {
       color: var(--chord);
       font-weight: 700;
       white-space: pre;
-      line-height: 1.4;
+      line-height: 1.2;
+      font-size: 1em;
+      margin-top: 0.4em;
+    }
     }
 
     .editor { display: none; flex-direction: column; gap: 10px; margin-top: 12px; }
@@ -438,8 +441,25 @@
       }
       return chords;
     }
+function renderLyricsHtml(lyrics, semitones) {
+      const lines = (lyrics || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\u00a0/g, " ")
+        .replace(/\t/g, "    ")
+        .split("\n");
+      const out = [];
 
-    function renderLyricsHtml(lyrics, semitones) {
+      for (let i = 0; i < lines.length; i++) {
+        const cur = lines[i];
+        if (isChordLine(cur)) {
+          out.push(`<div class="chord-line">${escapeHtml(transposeChordLine(cur, semitones))}</div>`);
+        } else {
+          out.push(`<div class="line-plain">${escapeHtml(cur || " ")}</div>`);
+        }
+      }
+
+      return out.join("");
+    }
       const lines = (lyrics || "")
   .replace(/\r\n/g, "\n")
   .replace(/\u00a0/g, " ")
