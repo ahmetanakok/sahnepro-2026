@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SahnePro</title>
+  <link rel="icon" href="data:," />
   <style>
     :root {
       --bg: #0b1220;
@@ -411,7 +412,31 @@
 
       for (let i = 0; i < lines.length; i++) {
         const cur = lines[i];
-        if (isChordLine(cur)) {
+        const next = lines[i + 1];
+
+        if (isChordLine(cur) && next !== undefined && next.trim() !== "" && !isChordLine(next)) {
+          const transposedChordLine = transposeChordLine(cur, semitones);
+          const chords = [];
+          const re = /\S+/g;
+          let m;
+          while ((m = re.exec(transposedChordLine)) !== null) {
+            if (isChordToken(m[0])) chords.push({ index: m.index, chord: m[0] });
+          }
+
+          if (!chords.length) {
+            out.push(`<div class="chord-line">${escapeHtml(transposedChordLine)}</div>`);
+            continue;
+          }
+
+          const chordRow = chords.reduce((acc, c) => {
+            const pad = Math.max(0, c.index - acc.length);
+            return acc + " ".repeat(pad) + c.chord;
+          }, "");
+
+          out.push(`<div class="chord-line">${escapeHtml(chordRow)}</div>`);
+          out.push(`<div class="line-plain">${escapeHtml(next)}</div>`);
+          i++;
+        } else if (isChordLine(cur)) {
           out.push(`<div class="chord-line">${escapeHtml(transposeChordLine(cur, semitones))}</div>`);
         } else {
           out.push(`<div class="line-plain">${escapeHtml(cur || " ")}</div>`);
