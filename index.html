@@ -341,15 +341,20 @@
         padding: 18px 14px;
         font-size: 17px;
       }
+      body.mobile-cat-list .layout {
+        display: block;
+      }
       body.mobile-cat-list aside {
         max-height: none;
         flex: 1;
         border-bottom: none;
       }
+      body.mobile-cat-list main,
+      body.mobile-cat-list .mobile-back-bar,
+      body.mobile-cat-list .sheet-head,
+      body.mobile-cat-list .key-bar,
       body.mobile-cat-list .search-row,
-      body.mobile-cat-list #songCount {
-        display: none !important;
-      }
+      body.mobile-cat-list #songCount,
       body.mobile-cat-list .song-cat {
         display: none !important;
       }
@@ -463,6 +468,7 @@
             <button id="mFontPlusBtn" type="button">A+</button>
             <button id="mResetBtn" type="button" title="Standart boyut">Std</button>
             <button id="mTransMinusBtn" type="button">-1</button>
+            <button id="mTransResetBtn" type="button">0</button>
             <button id="mTransPlusBtn" type="button">+1</button>
           </div>
         </div>
@@ -1037,6 +1043,7 @@
     $("transResetBtn").onclick = () => { state.transpose = 0; renderSheet(); };
     $("transPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
     $("mTransMinusBtn").onclick = () => { state.transpose -= 1; renderSheet(); };
+    $("mTransResetBtn").onclick = () => { state.transpose = 0; renderSheet(); };
     $("mTransPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
 
     $("newSongBtn").onclick = () => {
