@@ -121,7 +121,58 @@
     }
 
     .cats { display: flex; flex-wrap: wrap; gap: 6px; }
-    .cats button { font-size: 12px; padding: 5px 9px; border-radius: 999px; }
+    .cats button {
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      color: #fff;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .cats button:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .cats button[data-cat="TÜMÜ"] {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      border-color: #60a5fa;
+    }
+    .cats button[data-cat="TSM"] {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+    }
+    .cats button[data-cat="THM"] {
+      background: linear-gradient(135deg, #d97706, #ea580c);
+      border-color: #fb923c;
+    }
+    .cats button[data-cat="OYUN HAVALARI"] {
+      background: linear-gradient(135deg, #dc2626, #e11d48);
+      border-color: #fb7185;
+    }
+    .cats button[data-cat="FANTEZİ"] {
+      background: linear-gradient(135deg, #7c3aed, #9333ea);
+      border-color: #c084fc;
+    }
+    .cats button[data-cat="ARABESK"] {
+      background: linear-gradient(135deg, #9f1239, #be123c);
+      border-color: #fda4af;
+    }
+    .cats button[data-cat="ÖZGÜN"] {
+      background: linear-gradient(135deg, #0891b2, #0d9488);
+      border-color: #2dd4bf;
+    }
+    .cats button[data-cat="POP"] {
+      background: linear-gradient(135deg, #db2777, #ec4899);
+      border-color: #f472b6;
+    }
+
+    .cats button.active {
+      outline: 3px solid #f8fafc;
+      outline-offset: 1px;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
+      filter: brightness(1.15);
+    }
 
     body.home-mode .cats {
       display: grid;
@@ -135,6 +186,7 @@
       font-weight: 700;
       letter-spacing: 0.3px;
       text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
     body.home-mode .cats button[data-cat="TÜMÜ"] {
       grid-column: 1 / -1;
@@ -478,7 +530,6 @@
             <button id="mFontPlusBtn" type="button">A+</button>
             <button id="mResetBtn" type="button" title="Standart boyut">Std</button>
             <button id="mTransMinusBtn" type="button">-1</button>
-            <button id="mTransResetBtn" type="button">0</button>
             <button id="mTransPlusBtn" type="button">+1</button>
           </div>
         </div>
@@ -932,7 +983,7 @@
         btn.type = "button";
         btn.textContent = cat;
         btn.dataset.cat = cat;
-        if (state.category === cat && !isCategoryHomeActive()) btn.className = "active";
+        if (state.category === cat && !isCategoryHomeActive()) btn.classList.add("active");
         btn.onclick = () => {
           state.selectedId = null;
           state.editing = false;
