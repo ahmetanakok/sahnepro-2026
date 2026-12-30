@@ -440,7 +440,11 @@
     }
 
     function renderLyricsHtml(lyrics, semitones) {
-      const lines = (lyrics || "").replace(/\r\n/g, "\n").split("\n");
+      const lines = (lyrics || "")
+  .replace(/\r\n/g, "\n")
+  .replace(/\u00a0/g, " ")
+  .replace(/\t/g, "    ")
+  .split("\n");
       const out = [];
 
       for (let i = 0; i < lines.length; i++) {
@@ -618,7 +622,8 @@
       const song = getSelectedSong();
       const lyricsEl = $("lyricsView");
       const editorEl = $("editor");
-      lyricsEl.style.fontSize = state.fontSize + "px";
+      const isMobile = window.innerWidth <= 768;
+lyricsEl.style.fontSize = (isMobile ? Math.min(state.fontSize, 14) : state.fontSize) + "px";
       renderKeyBar(song);
 
       if (!song) {
