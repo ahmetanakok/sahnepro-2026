@@ -270,8 +270,7 @@
       }
       body.mobile-reader-open header,
       body.mobile-reader-open aside,
-      body.mobile-reader-open .sheet-head,
-      body.mobile-reader-open .key-bar {
+      body.mobile-reader-open .sheet-head {
         display: none !important;
       }
       body.mobile-reader-open .layout {
@@ -294,6 +293,25 @@
       body.mobile-reader-open .mobile-back-bar {
         display: flex !important;
       }
+      body.mobile-reader-open .key-bar {
+        display: flex !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 0 8px;
+        padding: 5px 6px;
+        gap: 4px;
+      }
+      body.mobile-reader-open .key-bar span {
+        font-size: 11px;
+        flex-shrink: 0;
+      }
+      body.mobile-reader-open .key-bar button {
+        padding: 4px 7px;
+        min-width: 32px;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
       body.mobile-reader-open .lyrics-view,
       body.mobile-reader-open #lyricsView,
       .lyrics-view,
@@ -303,7 +321,7 @@
       }
       body.mobile-reader-open #lyricsView {
         padding: 10px 8px 24px;
-        min-height: calc(100dvh - 64px);
+        min-height: calc(100dvh - 108px);
       }
     }
   </style>
