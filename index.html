@@ -124,24 +124,42 @@
 
     .mobile-back-bar {
       display: none;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mobile-back-left {
+      display: flex;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
+      min-width: 0;
+      flex: 1;
     }
     #mobileBackBtn {
-      padding: 8px 12px;
+      padding: 6px 10px;
       font-weight: 700;
       background: var(--panel-2);
       border-color: var(--accent);
+      white-space: nowrap;
     }
     .mobile-song-label {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .mobile-mini-controls {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .mobile-mini-controls button {
+      padding: 5px 8px;
+      font-size: 12px;
     }
 
     .sheet-head {
@@ -173,7 +191,7 @@
     .lyrics-view,
     #lyricsView {
       margin: 0;
-      padding: 28px 14px 16px;
+      padding: 24px 14px 16px;
       background: #080e1a;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -246,40 +264,46 @@
     }
     @media (max-width: 768px) {
       body.mobile-reader-open {
-        height: auto;
+        overflow: hidden;
+        height: 100dvh;
         min-height: 100dvh;
       }
       body.mobile-reader-open header,
       body.mobile-reader-open aside,
       body.mobile-reader-open .sheet-head,
       body.mobile-reader-open .key-bar {
-        display: none;
+        display: none !important;
       }
       body.mobile-reader-open .layout {
         display: block;
       }
       body.mobile-reader-open main {
-        padding: 8px;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        padding: 6px;
+        overflow-y: auto;
+        background: var(--bg);
       }
       body.mobile-reader-open .sheet {
         max-width: none;
-        padding: 8px;
+        padding: 6px;
         border-radius: 10px;
-        min-height: calc(100dvh - 16px);
+        min-height: calc(100dvh - 12px);
       }
       body.mobile-reader-open .mobile-back-bar {
-        display: flex;
+        display: flex !important;
       }
       body.mobile-reader-open .lyrics-view,
       body.mobile-reader-open #lyricsView,
       .lyrics-view,
       #lyricsView {
-        font-size: 14px;
-        line-height: 1.45;
+        font-size: 12px;
+        line-height: 1.4;
       }
       body.mobile-reader-open #lyricsView {
-        padding: 14px 10px 24px;
-        min-height: calc(100dvh - 76px);
+        padding: 10px 8px 24px;
+        min-height: calc(100dvh - 64px);
       }
     }
   </style>
@@ -316,8 +340,17 @@
     <main>
       <div class="sheet">
         <div class="mobile-back-bar">
-          <button id="mobileBackBtn" type="button">← Geri</button>
-          <span id="mobileSongLabel" class="mobile-song-label"></span>
+          <div class="mobile-back-left">
+            <button id="mobileBackBtn" type="button">← Geri</button>
+            <span id="mobileSongLabel" class="mobile-song-label"></span>
+          </div>
+          <div class="mobile-mini-controls">
+            <button id="mFontMinusBtn" type="button">A-</button>
+            <button id="mFontPlusBtn" type="button">A+</button>
+            <button id="mFitBtn" type="button" title="Ekrana sığdır">Sığdır</button>
+            <button id="mTransMinusBtn" type="button">-1</button>
+            <button id="mTransPlusBtn" type="button">+1</button>
+          </div>
         </div>
 
         <div class="sheet-head">
@@ -328,6 +361,7 @@
           <div class="controls">
             <button id="fontMinusBtn">A-</button>
             <button id="fontPlusBtn">A+</button>
+            <button id="fitBtn" type="button">Sığdır</button>
             <button id="transMinusBtn">-1</button>
             <button id="transResetBtn">0</button>
             <button id="transPlusBtn">+1</button>
@@ -382,6 +416,7 @@
       selectedId: null,
       transpose: 0,
       fontSize: 17,
+      mobileFontSize: 12,
       editing: false,
       mobileReaderOpen: false,
       songs: []
@@ -396,6 +431,27 @@
     function syncMobileReaderClass() {
       const active = state.mobileReaderOpen && isMobileViewport() && !!getSelectedSong() && !state.editing;
       document.body.classList.toggle("mobile-reader-open", active);
+    }
+
+    function fitLyricsToViewport() {
+      const lyricsEl = $("lyricsView");
+      if (!lyricsEl || !getSelectedSong()) return;
+      const isMobile = isMobileViewport();
+      let size = isMobile ? state.mobileFontSize : state.fontSize;
+      const minSize = isMobile ? 8 : 11;
+      lyricsEl.style.fontSize = size + "px";
+
+      let guard = 0;
+      while (lyricsEl.scrollWidth > lyricsEl.clientWidth + 1 && size > minSize && guard < 25) {
+        size -= 0.5;
+        lyricsEl.style.fontSize = size + "px";
+        guard++;
+      }
+      if (isMobile) {
+        state.mobileFontSize = size;
+      } else {
+        state.fontSize = size;
+      }
     }
 
     function openMobileReader(songId, pushHistory = true) {
@@ -697,7 +753,7 @@
       const lyricsEl = $("lyricsView");
       const editorEl = $("editor");
       const isMobile = isMobileViewport();
-      lyricsEl.style.fontSize = (isMobile ? Math.min(state.fontSize, 14) : state.fontSize) + "px";
+      lyricsEl.style.fontSize = (isMobile ? state.mobileFontSize : state.fontSize) + "px";
       renderKeyBar(song);
 
       if (!song) {
@@ -733,6 +789,11 @@
       }
 
       syncMobileReaderClass();
+      requestAnimationFrame(() => {
+        if (isMobile && lyricsEl.scrollWidth > lyricsEl.clientWidth + 1) {
+          fitLyricsToViewport();
+        }
+      });
     }
 
     function render() { renderCategories(); renderList(); renderSheet(); }
@@ -745,6 +806,15 @@
       }
     };
 
+    function stepFont(delta) {
+      if (isMobileViewport()) {
+        state.mobileFontSize = Math.max(8, Math.min(24, state.mobileFontSize + delta));
+      } else {
+        state.fontSize = Math.max(12, Math.min(30, state.fontSize + delta));
+      }
+      renderSheet();
+    }
+
     setInterval(() => { $("clockBtn").textContent = new Date().toLocaleTimeString("tr-TR"); }, 1000);
     $("weatherBtn").onclick = () => window.open("https://www.mgm.gov.tr/", "_blank", "noopener");
     $("googleSearchBtn").onclick = () => {
@@ -756,11 +826,17 @@
     };
     $("searchInput").oninput = (e) => { state.search = e.target.value; renderList(); };
     $("refreshBtn").onclick = pullFromSupabase;
-    $("fontMinusBtn").onclick = () => { state.fontSize = Math.max(12, state.fontSize - 1); renderSheet(); };
-    $("fontPlusBtn").onclick = () => { state.fontSize = Math.min(30, state.fontSize + 1); renderSheet(); };
+    $("fontMinusBtn").onclick = () => stepFont(-1);
+    $("fontPlusBtn").onclick = () => stepFont(1);
+    $("mFontMinusBtn").onclick = () => stepFont(-1);
+    $("mFontPlusBtn").onclick = () => stepFont(1);
+    $("fitBtn").onclick = () => { fitLyricsToViewport(); showToast("Ekrana sığdırıldı."); };
+    $("mFitBtn").onclick = () => { fitLyricsToViewport(); showToast("Ekrana sığdırıldı."); };
     $("transMinusBtn").onclick = () => { state.transpose -= 1; renderSheet(); };
     $("transResetBtn").onclick = () => { state.transpose = 0; renderSheet(); };
     $("transPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
+    $("mTransMinusBtn").onclick = () => { state.transpose -= 1; renderSheet(); };
+    $("mTransPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
 
     $("newSongBtn").onclick = () => {
       const id = "song_" + Date.now();
