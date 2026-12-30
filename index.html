@@ -18,6 +18,8 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --chord: #fb923c;
+      --std-desktop-font: 14px;
+      --std-mobile-font: 11px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -191,7 +193,7 @@
     .lyrics-view,
     #lyricsView {
       margin: 0;
-      padding: 12px 12px 14px;
+      padding: 10px 12px 12px;
       background: #080e1a;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -208,28 +210,33 @@
       -webkit-text-size-adjust: 100%;
       text-size-adjust: 100%;
       -webkit-overflow-scrolling: touch;
-      font-size: 15px;
-      line-height: 1.2;
+      font-size: var(--std-desktop-font);
+      line-height: 1.15;
       min-height: 120px;
     }
 
+    .chord-pair {
+      display: block;
+      margin-top: 6px;
+      margin-bottom: 2px;
+    }
+    .chord-pair:first-child { margin-top: 0; }
+
     .line-plain {
       white-space: pre;
-      min-height: 1.15em;
-      line-height: 1.2;
-      margin-bottom: 0.25em;
+      line-height: 1.25;
+      margin: 0;
     }
     .chord-line {
       color: var(--chord);
       font-weight: 700;
       white-space: pre;
       line-height: 1.1;
-      font-size: 0.96em;
-      margin-top: 0.35em;
-      margin-bottom: 0;
+      font-size: 0.95em;
+      margin: 0;
     }
     .stanza-gap {
-      height: 0.65em;
+      height: 8px;
     }
 
     .editor { display: none; flex-direction: column; gap: 10px; margin-top: 12px; }
@@ -244,7 +251,7 @@
       white-space: pre;
       overflow-x: auto;
       tab-size: 4;
-      line-height: 1.35;
+      line-height: 1.3;
       letter-spacing: 0;
       font-variant-ligatures: none;
     }
@@ -322,8 +329,8 @@
       body.mobile-reader-open #lyricsView,
       .lyrics-view,
       #lyricsView {
-        font-size: 11.5px;
-        line-height: 1.22;
+        font-size: var(--std-mobile-font);
+        line-height: 1.18;
       }
       body.mobile-reader-open #lyricsView {
         padding: 8px 8px 18px;
@@ -371,7 +378,7 @@
           <div class="mobile-mini-controls">
             <button id="mFontMinusBtn" type="button">A-</button>
             <button id="mFontPlusBtn" type="button">A+</button>
-            <button id="mFitBtn" type="button" title="Ekrana sığdır">Sığdır</button>
+            <button id="mResetBtn" type="button" title="Standart boyut">Std</button>
             <button id="mTransMinusBtn" type="button">-1</button>
             <button id="mTransPlusBtn" type="button">+1</button>
           </div>
@@ -385,7 +392,7 @@
           <div class="controls">
             <button id="fontMinusBtn">A-</button>
             <button id="fontPlusBtn">A+</button>
-            <button id="fitBtn" type="button">Sığdır</button>
+            <button id="resetFontBtn" type="button">Std</button>
             <button id="transMinusBtn">-1</button>
             <button id="transResetBtn">0</button>
             <button id="transPlusBtn">+1</button>
@@ -432,8 +439,9 @@
     const CATEGORIES = ["TÜMÜ", "TSM", "THM", "OYUN HAVALARI", "FANTEZİ", "ARABESK", "ÖZGÜN", "POP"];
     const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     const FLAT_MAP = { Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#" };
-    const STANDARD_DESKTOP_FONT = 15;
-    const STANDARD_MOBILE_FONT = 11.5;
+    const STD_DESKTOP_FONT = 14;
+    const STD_MOBILE_FONT = 11;
+    const MAX_LINE_CHARS = 54;
     const mod12 = (n) => ((n % 12) + 12) % 12;
 
     let state = {
@@ -441,8 +449,8 @@
       search: "",
       selectedId: null,
       transpose: 0,
-      fontSize: STANDARD_DESKTOP_FONT,
-      mobileFontSize: STANDARD_MOBILE_FONT,
+      fontSize: STD_DESKTOP_FONT,
+      mobileFontSize: STD_MOBILE_FONT,
       editing: false,
       mobileReaderOpen: false,
       songs: []
@@ -459,32 +467,12 @@
       document.body.classList.toggle("mobile-reader-open", active);
     }
 
-    function fitLyricsToViewport() {
-      const lyricsEl = $("lyricsView");
-      if (!lyricsEl || !getSelectedSong()) return;
-      const isMobile = isMobileViewport();
-      let size = isMobile ? STANDARD_MOBILE_FONT : STANDARD_DESKTOP_FONT;
-      const minSize = isMobile ? 8 : 11;
-      lyricsEl.style.fontSize = size + "px";
-
-      let guard = 0;
-      while (lyricsEl.scrollWidth > lyricsEl.clientWidth + 1 && size > minSize && guard < 30) {
-        size -= 0.5;
-        lyricsEl.style.fontSize = size + "px";
-        guard++;
-      }
-      if (isMobile) {
-        state.mobileFontSize = size;
-      } else {
-        state.fontSize = size;
-      }
-    }
-
     function openMobileReader(songId, pushHistory = true) {
       state.selectedId = songId;
       state.transpose = 0;
       state.editing = false;
-      state.mobileFontSize = STANDARD_MOBILE_FONT;
+      state.fontSize = STD_DESKTOP_FONT;
+      state.mobileFontSize = STD_MOBILE_FONT;
       if (isMobileViewport()) {
         state.mobileReaderOpen = true;
         if (pushHistory && history.state?.sahneReader !== songId) {
@@ -533,7 +521,7 @@
         id: s?.id || `song_${Date.now()}_${i}`,
         title: s?.title || s?.name || s?.baslik || "İSİMSİZ",
         category: s?.category || s?.tur || "THM",
-        lyrics: normalizeLyricsForStandard(getSongLyrics(s))
+        lyrics: standardizeSongLyrics(getSongLyrics(s))
       };
     }
 
@@ -603,7 +591,30 @@
       return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
-    function normalizeLyricsForStandard(raw) {
+    function compactChordLineToLyric(chordLine, lyricLine) {
+      const lyricLen = Math.max(1, lyricLine.trimEnd().length);
+      const chords = [];
+      const re = /\S+/g;
+      let m;
+      while ((m = re.exec(chordLine)) !== null) {
+        if (isChordToken(m[0])) chords.push({ pos: m.index, chord: m[0] });
+      }
+      if (!chords.length) return chordLine.trim();
+
+      const maxPos = Math.max(...chords.map((c) => c.pos), 1);
+      const scale = chords.length === 1 ? 0 : Math.min(1, (lyricLen - 1) / maxPos);
+
+      let out = "";
+      for (const c of chords) {
+        let target = chords.length === 1 ? 0 : Math.round(c.pos * scale);
+        if (target >= lyricLen) target = Math.max(0, lyricLen - c.chord.length);
+        if (target < out.length) target = out.length + 1;
+        out += " ".repeat(target - out.length) + c.chord;
+      }
+      return out.trimEnd();
+    }
+
+    function standardizeSongLyrics(raw) {
       const cleaned = (raw || "")
         .replace(/\r\n/g, "\n")
         .replace(/\r/g, "\n")
@@ -611,35 +622,53 @@
         .replace(/\u00a0/g, " ")
         .replace(/\t/g, "  ");
 
-      const lines = cleaned.split("\n").map((line) => line.replace(/[ \t]+$/g, ""));
-      const compact = [];
+      const rawLines = cleaned.split("\n").map((l) => l.replace(/[ \t]+$/g, ""));
+      const lines = [];
 
-      for (let i = 0; i < lines.length; i++) {
-        const cur = lines[i];
+      for (let i = 0; i < rawLines.length; i++) {
+        const cur = rawLines[i];
         if (cur.trim() === "") {
-          const prevNonEmpty = [...compact].reverse().find((x) => x.trim() !== "");
+          const prevNonEmpty = [...lines].reverse().find((x) => x.trim() !== "");
           let nextIdx = i + 1;
-          while (nextIdx < lines.length && lines[nextIdx].trim() === "") nextIdx++;
-          const nextNonEmpty = lines[nextIdx] ?? "";
+          while (nextIdx < rawLines.length && rawLines[nextIdx].trim() === "") nextIdx++;
+          const nextNonEmpty = rawLines[nextIdx] ?? "";
 
-          // Akor satırı ile söz satırı arasındaki boşluğu kaldır
           if (prevNonEmpty && isChordLine(prevNonEmpty) && nextNonEmpty.trim() !== "" && !isChordLine(nextNonEmpty)) {
             continue;
           }
-          // Kıta arasına en fazla tek boş satır bırak
-          if (compact.length && compact[compact.length - 1].trim() !== "" && nextNonEmpty.trim() !== "") {
-            compact.push("");
+          if (lines.length && lines[lines.length - 1].trim() !== "" && nextNonEmpty.trim() !== "") {
+            lines.push("");
           }
           continue;
         }
-        compact.push(cur);
+        lines.push(cur);
       }
 
-      return compact.join("\n").trim();
+      const out = [];
+      for (let i = 0; i < lines.length; i++) {
+        const cur = lines[i];
+        const next = lines[i + 1];
+
+        if (isChordLine(cur) && next !== undefined && next.trim() !== "" && !isChordLine(next)) {
+          const lyric = next.replace(/\s+/g, " ").trim().slice(0, MAX_LINE_CHARS);
+          const chords = compactChordLineToLyric(cur, lyric);
+          out.push(chords);
+          out.push(lyric);
+          i++;
+        } else if (cur.trim() === "") {
+          out.push("");
+        } else if (isChordLine(cur)) {
+          out.push(cur.replace(/\s+/g, " ").trim());
+        } else {
+          out.push(cur.replace(/\s+/g, " ").trim().slice(0, MAX_LINE_CHARS));
+        }
+      }
+
+      return out.join("\n").trim();
     }
 
     function renderLyricsHtml(lyrics, semitones) {
-      const lines = normalizeLyricsForStandard(lyrics).split("\n");
+      const lines = standardizeSongLyrics(lyrics).split("\n");
       const out = [];
 
       for (let i = 0; i < lines.length; i++) {
@@ -652,26 +681,13 @@
         }
 
         if (isChordLine(cur) && next !== undefined && next.trim() !== "" && !isChordLine(next)) {
-          const transposedChordLine = transposeChordLine(cur, semitones);
-          const chords = [];
-          const re = /\S+/g;
-          let m;
-          while ((m = re.exec(transposedChordLine)) !== null) {
-            if (isChordToken(m[0])) chords.push({ index: m.index, chord: m[0] });
-          }
-
-          if (!chords.length) {
-            out.push(`<div class="chord-line">${escapeHtml(transposedChordLine)}</div>`);
-            continue;
-          }
-
-          const chordRow = chords.reduce((acc, c) => {
-            const pad = Math.max(0, c.index - acc.length);
-            return acc + " ".repeat(pad) + c.chord;
-          }, "");
-
-          out.push(`<div class="chord-line">${escapeHtml(chordRow)}</div>`);
-          out.push(`<div class="line-plain">${escapeHtml(next)}</div>`);
+          const transposed = transposeChordLine(cur, semitones);
+          out.push(
+            `<div class="chord-pair">` +
+              `<div class="chord-line">${escapeHtml(transposed)}</div>` +
+              `<div class="line-plain">${escapeHtml(next)}</div>` +
+            `</div>`
+          );
           i++;
         } else if (isChordLine(cur)) {
           out.push(`<div class="chord-line">${escapeHtml(transposeChordLine(cur, semitones))}</div>`);
@@ -860,9 +876,6 @@
       }
 
       syncMobileReaderClass();
-      requestAnimationFrame(() => {
-        fitLyricsToViewport();
-      });
     }
 
     function render() { renderCategories(); renderList(); renderSheet(); }
@@ -879,9 +892,16 @@
       if (isMobileViewport()) {
         state.mobileFontSize = Math.max(8, Math.min(24, state.mobileFontSize + delta));
       } else {
-        state.fontSize = Math.max(12, Math.min(30, state.fontSize + delta));
+        state.fontSize = Math.max(11, Math.min(30, state.fontSize + delta));
       }
       renderSheet();
+    }
+
+    function resetFont() {
+      state.fontSize = STD_DESKTOP_FONT;
+      state.mobileFontSize = STD_MOBILE_FONT;
+      renderSheet();
+      showToast("Standart boyuta döndü.");
     }
 
     setInterval(() => { $("clockBtn").textContent = new Date().toLocaleTimeString("tr-TR"); }, 1000);
@@ -899,8 +919,8 @@
     $("fontPlusBtn").onclick = () => stepFont(1);
     $("mFontMinusBtn").onclick = () => stepFont(-1);
     $("mFontPlusBtn").onclick = () => stepFont(1);
-    $("fitBtn").onclick = () => { fitLyricsToViewport(); showToast("Standart boyuta sığdırıldı."); };
-    $("mFitBtn").onclick = () => { fitLyricsToViewport(); showToast("Standart boyuta sığdırıldı."); };
+    $("resetFontBtn").onclick = resetFont;
+    $("mResetBtn").onclick = resetFont;
     $("transMinusBtn").onclick = () => { state.transpose -= 1; renderSheet(); };
     $("transResetBtn").onclick = () => { state.transpose = 0; renderSheet(); };
     $("transPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
@@ -926,13 +946,13 @@
 
     $("editLyrics").addEventListener("paste", () => {
       setTimeout(() => {
-        $("editLyrics").value = normalizeLyricsForStandard($("editLyrics").value);
+        $("editLyrics").value = standardizeSongLyrics($("editLyrics").value);
       }, 0);
     });
 
     $("cleanLyricsBtn").onclick = () => {
-      $("editLyrics").value = normalizeLyricsForStandard($("editLyrics").value);
-      showToast("Standart hiza ve boşluk düzenine getirildi.");
+      $("editLyrics").value = standardizeSongLyrics($("editLyrics").value);
+      showToast("Standart boyuta ve hizaya getirildi.");
     };
 
     $("saveEditBtn").onclick = async () => {
@@ -946,10 +966,10 @@
       }
       song.title = newTitle;
       song.category = $("editCategory").value;
-      song.lyrics = normalizeLyricsForStandard($("editLyrics").value);
+      song.lyrics = standardizeSongLyrics($("editLyrics").value);
       delete song.isDraft;
-      state.fontSize = STANDARD_DESKTOP_FONT;
-      state.mobileFontSize = STANDARD_MOBILE_FONT;
+      state.fontSize = STD_DESKTOP_FONT;
+      state.mobileFontSize = STD_MOBILE_FONT;
       saveLocal(); state.editing = false; render();
       try { await upsertSongToSupabase(song); setBadge("Supabase Bağlı", "ok"); showToast("Standart formatta kaydedildi."); }
       catch (err) { showToast("Yerel kaydedildi, Supabase hatası: " + err.message); }
