@@ -510,6 +510,18 @@
       };
     }
 
+    function normalizeTitleKey(title) {
+      return (title || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("tr");
+    }
+
+    function getTodayStamp() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
     function showToast(msg) {
       const t = $("toast");
       t.textContent = msg;
@@ -663,12 +675,17 @@
         const res = await fetch(`${SUPABASE_URL}/rest/v1/songs?select=id,title,category,lyrics&order=title.asc`, { headers: sbHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const rows = await res.json();
+        const drafts = state.songs.filter((s) => s.isDraft);
         if (Array.isArray(rows) && rows.length > 0) {
-          state.songs = rows.map((s, i) => normalizeSong(s, i));
+          const remoteSongs = rows.map((s, i) => normalizeSong(s, i));
+          state.songs = [...drafts, ...remoteSongs];
           saveLocal();
-          if (!state.selectedId) state.selectedId = state.songs[0].id;
+          if (!state.selectedId || !state.songs.some((s) => s.id === state.selectedId)) {
+            state.selectedId = state.songs[0].id;
+          }
         }
         setBadge("Supabase Bağlı", "ok");
+        if (drafts.length) showToast("Güncellendi (yerel taslak korundu).");
         render();
       } catch (err) {
         setBadge(`Çevrimdışı (${err.message})`, "err");
@@ -741,7 +758,7 @@
       for (const song of filtered) {
         const btn = document.createElement("button");
         btn.className = "song-item" + (song.id === state.selectedId ? " selected" : "");
-        const titleText = song.title || (song.isDraft ? "Yeni Şarkı" : "İSİMSİZ");
+        const titleText = song.title || (song.isDraft ? "Yeni Şarkı (Taslak)" : "İSİMSİZ");
         btn.innerHTML = `<span class="song-title">${escapeHtml(titleText)}</span><span class="song-cat">${escapeHtml(song.category || "")}</span>`;
         btn.onclick = () => openMobileReader(song.id, true);
         list.appendChild(btn);
@@ -869,7 +886,13 @@
     $("saveEditBtn").onclick = async () => {
       const song = getSelectedSong();
       if (!song) return;
-      song.title = $("editTitle").value.trim() || "İSİMSİZ";
+      const newTitle = $("editTitle").value.trim() || "İSİMSİZ";
+      const key = normalizeTitleKey(newTitle);
+      const duplicate = state.songs.find((s) => s.id !== song.id && !s.isDraft && normalizeTitleKey(s.title) === key);
+      if (duplicate && !confirm(`"${newTitle}" adında (${duplicate.category}) başka bir kayıt zaten var. Yine de kaydedilsin mi?`)) {
+        return;
+      }
+      song.title = newTitle;
       song.category = $("editCategory").value;
       song.lyrics = cleanPastedLyrics($("editLyrics").value);
       delete song.isDraft;
@@ -892,7 +915,7 @@
       const blob = new Blob([JSON.stringify(state.songs.filter((s) => !s.isDraft), null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "sahnepro-yedek.json";
+      a.download = `sahnepro-yedek-${getTodayStamp()}.json`;
       a.click();
     };
 
