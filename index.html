@@ -196,6 +196,15 @@
 
     .search-row { display: flex; gap: 6px; align-items: center; }
     #searchInput { flex: 1; min-width: 0; width: 100%; padding: 8px 10px; }
+    #inAppSearchBtn {
+      white-space: nowrap;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8;
+      color: #06131f;
+    }
     #googleSearchBtn { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
     #songCount { font-size: 12px; color: var(--muted); }
     #songList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -374,6 +383,107 @@
       -webkit-text-size-adjust: 100%;
     }
 
+    /* Uygulama İçi Arama Motoru Modalı */
+    .search-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+    .search-modal-backdrop.open { display: flex; }
+    .search-modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 84vh;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .search-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .search-modal-head h3 { margin: 0; font-size: 17px; }
+    .search-modal-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #modalSearchInput {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 12px;
+    }
+    .search-scope-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-scope-bar button.active {
+      background: var(--accent);
+      color: #06131f;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .search-modal-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .search-modal-results {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .search-result-card {
+      text-align: left;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .search-result-card:hover { border-color: var(--accent); }
+    .search-result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-result-title { font-weight: 700; font-size: 15px; }
+    .search-result-cat { font-size: 11px; color: var(--muted); }
+    .search-result-snippet {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--chord);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    mark.hit {
+      background: rgba(14, 165, 233, 0.35);
+      color: #fff;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
     .toast {
       position: fixed;
       right: 16px;
@@ -512,6 +622,7 @@
       <div class="cats" id="catBar"></div>
       <div class="search-row">
         <input id="searchInput" type="search" placeholder="Şarkı veya akor ara..." />
+        <button id="inAppSearchBtn" type="button" title="Uygulama içi arama motorunu aç">Ara</button>
         <button id="googleSearchBtn" type="button" title="Google'da akor ara">Google</button>
       </div>
       <div id="songCount">0 şarkı</div>
@@ -581,6 +692,27 @@
     </main>
   </div>
 
+  <!-- Uygulama İçi Arama Motoru Modalı -->
+  <div id="searchModalBackdrop" class="search-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">
+    <div class="search-modal">
+      <div class="search-modal-head">
+        <h3 id="searchModalTitle">Uygulama İçi Arama Motoru</h3>
+        <button id="closeSearchModalBtn" type="button">Kapat</button>
+      </div>
+      <div class="search-modal-form">
+        <input id="modalSearchInput" type="search" placeholder="Şarkı adı, söz veya akor yazın (ör. Am, Gesi, Yakamoz)..." />
+        <button id="clearModalSearchBtn" type="button">Temizle</button>
+      </div>
+      <div class="search-scope-bar">
+        <button type="button" class="active" data-scope="all">Tümü</button>
+        <button type="button" data-scope="title">Başlık</button>
+        <button type="button" data-scope="lyrics">Akor / Söz</button>
+      </div>
+      <div id="searchModalMeta" class="search-modal-meta">0 sonuç</div>
+      <div id="searchModalResults" class="search-modal-results"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -599,6 +731,7 @@
     let state = {
       category: "TÜMÜ",
       search: "",
+      searchScope: "all",
       selectedId: null,
       transpose: 0,
       fontSize: STD_DESKTOP_FONT,
@@ -777,6 +910,14 @@
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function highlightHtml(text, query) {
+      const safe = escapeHtml(text);
+      const q = (query || "").trim();
+      if (!q) return safe;
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return safe.replace(new RegExp(`(${escapedQ})`, "gi"), `<mark class="hit">$1</mark>`);
     }
 
     function alignChordLineToLyric(chordLine, lyricLine) {
@@ -1108,6 +1249,90 @@
       syncLayoutClasses();
     }
 
+    function findMatchingSnippet(lyrics, query) {
+      const q = (query || "").trim().toLocaleLowerCase("tr");
+      if (!q) return "";
+      const lines = (lyrics || "").split(/\r?\n/);
+      const hitLine = lines.find((l) => l.toLocaleLowerCase("tr").includes(q));
+      return hitLine ? hitLine.trim() : "";
+    }
+
+    function renderSearchModal() {
+      const rawQuery = ($("modalSearchInput")?.value || "").trim();
+      const q = rawQuery.toLocaleLowerCase("tr");
+      const scope = state.searchScope;
+      const savedSongs = state.songs.filter((s) => !s.isDraft);
+
+      const matches = savedSongs
+        .map((song) => {
+          const title = song.title || "İSİMSİZ";
+          const lyrics = getSongLyrics(song);
+          const titleHit = title.toLocaleLowerCase("tr").includes(q);
+          const lyricsHit = lyrics.toLocaleLowerCase("tr").includes(q);
+          let matched = !q;
+          if (q) {
+            if (scope === "title") matched = titleHit;
+            else if (scope === "lyrics") matched = lyricsHit;
+            else matched = titleHit || lyricsHit;
+          }
+          if (!matched) return null;
+          return {
+            song,
+            title,
+            snippet: q ? findMatchingSnippet(lyrics, rawQuery) : ""
+          };
+        })
+        .filter(Boolean)
+        .sort(compareTurkishTitle);
+
+      if ($("searchModalMeta")) {
+        const scopeLabel = scope === "title" ? "Başlık" : scope === "lyrics" ? "Akor / Söz" : "Tümü";
+        $("searchModalMeta").textContent = `${matches.length} sonuç • Kapsam: ${scopeLabel}`;
+      }
+
+      const resultsEl = $("searchModalResults");
+      if (!resultsEl) return;
+      resultsEl.innerHTML = "";
+
+      if (!matches.length) {
+        resultsEl.innerHTML = `<div class="search-modal-meta">Eşleşen şarkı bulunamadı.</div>`;
+        return;
+      }
+
+      for (const item of matches) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "search-result-card";
+        btn.innerHTML =
+          `<div class="search-result-top">` +
+            `<span class="search-result-title">${highlightHtml(item.title, rawQuery)}</span>` +
+            `<span class="search-result-cat">${escapeHtml(item.song.category || "")}</span>` +
+          `</div>` +
+          (item.snippet ? `<div class="search-result-snippet">${highlightHtml(item.snippet, rawQuery)}</div>` : "");
+        btn.onclick = () => {
+          closeSearchModal();
+          openSongView(item.song.id, true);
+        };
+        resultsEl.appendChild(btn);
+      }
+    }
+
+    function openSearchModal() {
+      const backdrop = $("searchModalBackdrop");
+      if (!backdrop) return;
+      const seed = ($("searchInput")?.value || "").trim();
+      if ($("modalSearchInput")) {
+        $("modalSearchInput").value = seed;
+      }
+      backdrop.classList.add("open");
+      renderSearchModal();
+      setTimeout(() => $("modalSearchInput")?.focus(), 0);
+    }
+
+    function closeSearchModal() {
+      $("searchModalBackdrop")?.classList.remove("open");
+    }
+
     function render() {
       try { renderCategories(); } catch {}
       try { renderList(); } catch {}
@@ -1147,6 +1372,42 @@
       }, 1000);
 
       $("weatherBtn").onclick = () => window.open("https://www.mgm.gov.tr/", "_blank", "noopener");
+      $("inAppSearchBtn").onclick = openSearchModal;
+      $("closeSearchModalBtn").onclick = closeSearchModal;
+      $("searchModalBackdrop").onclick = (e) => {
+        if (e.target === $("searchModalBackdrop")) closeSearchModal();
+      };
+      $("modalSearchInput").oninput = (e) => {
+        state.search = e.target.value;
+        if ($("searchInput")) $("searchInput").value = e.target.value;
+        renderSearchModal();
+        renderList();
+        syncLayoutClasses();
+      };
+      $("clearModalSearchBtn").onclick = () => {
+        state.search = "";
+        if ($("modalSearchInput")) $("modalSearchInput").value = "";
+        if ($("searchInput")) $("searchInput").value = "";
+        renderSearchModal();
+        renderList();
+        syncLayoutClasses();
+        $("modalSearchInput")?.focus();
+      };
+      document.querySelectorAll(".search-scope-bar button[data-scope]").forEach((btn) => {
+        btn.onclick = () => {
+          state.searchScope = btn.dataset.scope;
+          document.querySelectorAll(".search-scope-bar button[data-scope]").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+          renderSearchModal();
+        };
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && $("searchModalBackdrop")?.classList.contains("open")) {
+          closeSearchModal();
+        }
+      });
+
       $("googleSearchBtn").onclick = () => {
         const typed = $("searchInput").value.trim();
         const title = (state.editing ? $("editTitle")?.value : getSelectedSong()?.title || "").trim();
