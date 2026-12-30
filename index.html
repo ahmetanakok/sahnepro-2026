@@ -288,7 +288,7 @@
           </div>
           <textarea id="editLyrics" placeholder="Akor ve sözleri yapıştırın (boşluklar birebir korunur)..."></textarea>
           <div class="controls">
-            <button id="saveEditBtn" class="active">Kaydet</button>
+            <button id="saveEditBtn" class="active">Kaydet</button><button id="cleanLyricsBtn">Hizayı Temizle</button>
             <button id="cancelEditBtn">İptal</button>
             <button id="deleteSongBtn" class="danger">Sil</button>
           </div>
@@ -401,7 +401,18 @@
     function escapeHtml(s) {
       return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
-
+function cleanPastedLyrics(raw) {
+      return (raw || "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .replace(/[\u200B-\u200D\uFEFF]/g, "")
+        .replace(/\u00a0/g, " ")
+        .replace(/\t/g, "    ")
+        .split("\n")
+        .map((line) => line.replace(/[ \t]+$/g, ""))
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n");
+    }
     function renderLyricsHtml(lyrics, semitones) {
       const lines = (lyrics || "")
         .replace(/\r\n/g, "\n")
