@@ -107,7 +107,26 @@
       display: none !important;
     }
     body.editor-open main {
+      position: static !important;
       display: block !important;
+      inset: auto !important;
+      z-index: auto !important;
+      padding: 12px !important;
+      overflow-y: auto !important;
+      background: var(--bg) !important;
+    }
+    body.editor-open .sheet {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px;
+      min-height: auto;
+    }
+    body.editor-open .key-bar,
+    body.editor-open #lyricsView {
+      display: none !important;
+    }
+    body.editor-open #editor {
+      display: flex !important;
     }
 
     aside {
@@ -594,18 +613,18 @@
       }
       body.mobile-cat-list .song-item { padding: 12px 14px; }
       body.mobile-cat-list .song-title { font-size: 15px; }
-      body.mobile-reader-open {
+      body.mobile-reader-open:not(.editor-open) {
         overflow: hidden;
         height: 100dvh;
         min-height: 100dvh;
       }
-      body.mobile-reader-open header,
-      body.mobile-reader-open aside,
-      body.mobile-reader-open .sheet-head {
+      body.mobile-reader-open:not(.editor-open) header,
+      body.mobile-reader-open:not(.editor-open) aside,
+      body.mobile-reader-open:not(.editor-open) .sheet-head {
         display: none !important;
       }
-      body.mobile-reader-open .layout { display: block; }
-      body.mobile-reader-open main {
+      body.mobile-reader-open:not(.editor-open) .layout { display: block; }
+      body.mobile-reader-open:not(.editor-open) main {
         position: fixed;
         inset: 0;
         z-index: 50;
@@ -613,14 +632,14 @@
         overflow-y: auto;
         background: var(--bg);
       }
-      body.mobile-reader-open .sheet {
+      body.mobile-reader-open:not(.editor-open) .sheet {
         max-width: none;
         padding: 6px;
         border-radius: 10px;
         min-height: calc(100dvh - 12px);
       }
-      body.mobile-reader-open .mobile-back-bar { display: flex !important; }
-      body.mobile-reader-open .key-bar {
+      body.mobile-reader-open:not(.editor-open) .mobile-back-bar { display: flex !important; }
+      body.mobile-reader-open:not(.editor-open) .key-bar {
         display: flex !important;
         flex-wrap: nowrap;
         overflow-x: auto;
@@ -629,21 +648,21 @@
         padding: 4px 6px;
         gap: 4px;
       }
-      body.mobile-reader-open .key-bar span { font-size: 11px; flex-shrink: 0; }
-      body.mobile-reader-open .key-bar button {
+      body.mobile-reader-open:not(.editor-open) .key-bar span { font-size: 11px; flex-shrink: 0; }
+      body.mobile-reader-open:not(.editor-open) .key-bar button {
         padding: 4px 7px;
         min-width: 32px;
         font-size: 12px;
         flex-shrink: 0;
       }
-      body.mobile-reader-open .lyrics-view,
-      body.mobile-reader-open #lyricsView,
+      body.mobile-reader-open:not(.editor-open) .lyrics-view,
+      body.mobile-reader-open:not(.editor-open) #lyricsView,
       .lyrics-view,
       #lyricsView {
         font-size: var(--std-mobile-font);
         line-height: 1.22;
       }
-      body.mobile-reader-open #lyricsView {
+      body.mobile-reader-open:not(.editor-open) #lyricsView {
         padding: 8px 8px 18px;
         min-height: calc(100dvh - 96px);
       }
@@ -1497,6 +1516,7 @@
         state.editing = true;
         state.mobileReaderOpen = false;
         render();
+        window.scrollTo(0, 0);
         setTimeout(() => $("editTitle")?.focus(), 0);
       };
 
@@ -1508,7 +1528,7 @@
         }
         state.editing = !state.editing;
         state.mobileReaderOpen = false;
-        renderSheet();
+        render();
         if (state.editing) setTimeout(() => $("editTitle")?.focus(), 0);
       };
 
