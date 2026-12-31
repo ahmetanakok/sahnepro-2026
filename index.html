@@ -100,7 +100,7 @@
       background: var(--bg) !important;
     }
     body.editor-open .sheet { max-width: 980px; margin: 0 auto; padding: 14px; min-height: auto; }
-    body.editor-open .key-bar, body.editor-open #lyricsView { display: none !important; }
+    body.editor-open .key-bar, body.editor-open #lyricsView, body.editor-open .mobile-back-bar { display: none !important; }
     body.editor-open #editor { display: flex !important; }
 
     aside {
@@ -222,6 +222,50 @@
 
     .toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel-2); border: 1px solid var(--accent); padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none; z-index: 99; }
     .toast.show { display: block; }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { max-height: none; border-right: none; border-bottom: none; }
+      .editor-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      body:not(.editor-open) .layout { display: block; }
+      body.home-mode:not(.editor-open) .cats { grid-template-columns: 1fr; gap: 10px; }
+      body.home-mode:not(.editor-open) .cats button { padding: 18px 14px; font-size: 17px; }
+      body.home-mode:not(.editor-open) main { display: none !important; }
+
+      body.mobile-cat-list:not(.editor-open) aside { display: flex; max-height: none; flex: 1; }
+      body.mobile-cat-list:not(.editor-open) main { display: none !important; }
+
+      body.mobile-reader-open:not(.editor-open) { overflow: hidden; height: 100dvh; min-height: 100dvh; }
+      body.mobile-reader-open:not(.editor-open) header,
+      body.mobile-reader-open:not(.editor-open) aside,
+      body.mobile-reader-open:not(.editor-open) .sheet-head { display: none !important; }
+      body.mobile-reader-open:not(.editor-open) main {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        padding: 6px;
+        overflow-y: auto;
+        background: var(--bg);
+      }
+      body.mobile-reader-open:not(.editor-open) .sheet { max-width: none; padding: 6px; border-radius: 10px; min-height: calc(100dvh - 12px); }
+      body.mobile-reader-open:not(.editor-open) .mobile-back-bar { display: flex !important; }
+      body.mobile-reader-open:not(.editor-open) .key-bar {
+        display: flex !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 0 6px;
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      body.mobile-reader-open:not(.editor-open) .key-bar span { font-size: 11px; flex-shrink: 0; }
+      body.mobile-reader-open:not(.editor-open) .key-bar button { padding: 4px 7px; min-width: 32px; font-size: 12px; flex-shrink: 0; }
+      body.mobile-reader-open:not(.editor-open) .lyrics-view,
+      body.mobile-reader-open:not(.editor-open) #lyricsView { font-size: var(--std-mobile-font); line-height: 1.22; padding: 8px 8px 18px; min-height: calc(100dvh - 96px); }
+    }
   </style>
 </head>
 <body class="home-mode">
@@ -513,9 +557,12 @@
       state.selectedId = songId; state.transpose = 0; state.editing = false;
       if (isMobileViewport()) state.mobileReaderOpen = true;
       render();
+      window.scrollTo(0, 0);
     }
 
-    function goHome() { state.selectedId = null; state.category = "TÜMÜ"; state.editing = false; state.mobileReaderOpen = false; render(); }
+    function goHome() { state.selectedId = null; state.category = "TÜMÜ"; state.editing = false; state.mobileReaderOpen = false; render(); window.scrollTo(0, 0); }
+
+    window.addEventListener("resize", () => { syncLayoutClasses(); renderSheet(); });
 
     function renderCategories() {
       const bar = $("catBar"); if (!bar) return; bar.innerHTML = "";
@@ -523,7 +570,7 @@
         const btn = document.createElement("button");
         btn.type = "button"; btn.textContent = cat; btn.dataset.cat = cat;
         if (state.category === cat && !isCategoryHomeActive()) btn.classList.add("active");
-        btn.onclick = () => { state.selectedId = null; state.editing = false; state.mobileReaderOpen = false; state.category = cat; render(); };
+        btn.onclick = () => { state.selectedId = null; state.editing = false; state.mobileReaderOpen = false; state.category = cat; render(); window.scrollTo(0, 0); };
         bar.appendChild(btn);
       }
     }
@@ -607,7 +654,12 @@
     function bindEvents() {
       setInterval(() => { if ($("clockBtn")) $("clockBtn").textContent = new Date().toLocaleTimeString("tr-TR"); }, 1000);
       $("desktopBackBtn").onclick = goHome;
-      $("mobileBackBtn").onclick = () => { if (state.editing) $("cancelEditBtn").click(); else goHome(); };
+      $("mobileBackBtn").onclick = () => {
+        if (state.editing) { $("cancelEditBtn").click(); return; }
+        state.selectedId = null;
+        state.mobileReaderOpen = false;
+        render();
+      };
       $("weatherBtn").onclick = () => window.open("https://www.mgm.gov.tr/", "_blank", "noopener");
       $("inAppSearchBtn").onclick = () => { $("searchModalBackdrop").classList.add("open"); renderSearchModal(); };
       $("closeSearchModalBtn").onclick = () => $("searchModalBackdrop").classList.remove("open");
@@ -656,7 +708,9 @@
         song.category = $("editCategory").value;
         song.lyrics = standardizeSongLyrics($("editLyrics").value);
         delete song.isDraft;
-        saveLocal(); state.editing = false; render();
+        saveLocal(); state.editing = false;
+        if (isMobileViewport()) state.mobileReaderOpen = true;
+        render();
         try { await upsertSongToSupabase(song); setBadge("Supabase Bağlı", "ok"); showToast("Kaydedildi."); }
         catch (err) { showToast("Yerel kaydedildi: " + err.message); }
       };
@@ -664,7 +718,7 @@
       $("deleteSongBtn").onclick = async () => {
         const song = getSelectedSong(); if (!song || !confirm(`"${song.title}" silinsin mi?`)) return;
         state.songs = state.songs.filter((s) => s.id !== song.id);
-        state.selectedId = null; state.editing = false; saveLocal(); render();
+        state.selectedId = null; state.editing = false; state.mobileReaderOpen = false; saveLocal(); render();
         try { await deleteSongFromSupabase(song.id); showToast("Silindi."); } catch {}
       };
 
@@ -702,9 +756,14 @@
       $("fontMinusBtn").onclick = () => { state.fontSize = Math.max(11, state.fontSize - 1); renderSheet(); };
       $("fontPlusBtn").onclick = () => { state.fontSize = Math.min(30, state.fontSize + 1); renderSheet(); };
       $("resetFontBtn").onclick = () => { state.fontSize = STD_DESKTOP_FONT; renderSheet(); };
+      $("mFontMinusBtn").onclick = () => { state.mobileFontSize = Math.max(8, state.mobileFontSize - 1); renderSheet(); };
+      $("mFontPlusBtn").onclick = () => { state.mobileFontSize = Math.min(24, state.mobileFontSize + 1); renderSheet(); };
+      $("mResetBtn").onclick = () => { state.mobileFontSize = STD_MOBILE_FONT; renderSheet(); };
       $("transMinusBtn").onclick = () => { state.transpose -= 1; renderSheet(); };
       $("transResetBtn").onclick = () => { state.transpose = 0; renderSheet(); };
       $("transPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
+      $("mTransMinusBtn").onclick = () => { state.transpose -= 1; renderSheet(); };
+      $("mTransPlusBtn").onclick = () => { state.transpose += 1; renderSheet(); };
     }
 
     bindEvents();
