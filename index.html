@@ -194,18 +194,45 @@
       font-size: 16px;
     }
 
-    .search-row { display: flex; gap: 6px; align-items: center; }
-    #searchInput { flex: 1; min-width: 0; width: 100%; padding: 8px 10px; }
+    .search-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .search-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    #searchInput {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      padding: 9px 11px;
+    }
+    .search-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
     #inAppSearchBtn {
       white-space: nowrap;
-      padding: 8px 11px;
+      padding: 8px 10px;
       font-size: 12px;
       font-weight: 700;
       background: linear-gradient(135deg, #0284c7, #0ea5e9);
       border-color: #38bdf8;
       color: #06131f;
     }
-    #googleSearchBtn { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
+    #webSearchBtn {
+      white-space: nowrap;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      border-color: #64748b;
+      color: #f8fafc;
+    }
     #songCount { font-size: 12px; color: var(--muted); }
     #songList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 
@@ -237,43 +264,36 @@
       border-color: #60a5fa;
     }
     .song-item[data-cat="TÜMÜ"] .song-cat { color: #93c5fd; }
-
     .song-item[data-cat="TSM"] {
       background: linear-gradient(135deg, rgba(5, 150, 105, 0.36), rgba(16, 185, 129, 0.26));
       border-color: #34d399;
     }
     .song-item[data-cat="TSM"] .song-cat { color: #6ee7b7; }
-
     .song-item[data-cat="THM"] {
       background: linear-gradient(135deg, rgba(217, 119, 6, 0.38), rgba(234, 88, 12, 0.28));
       border-color: #fb923c;
     }
     .song-item[data-cat="THM"] .song-cat { color: #fdba74; }
-
     .song-item[data-cat="OYUN HAVALARI"] {
       background: linear-gradient(135deg, rgba(220, 38, 38, 0.38), rgba(225, 29, 72, 0.28));
       border-color: #fb7185;
     }
     .song-item[data-cat="OYUN HAVALARI"] .song-cat { color: #fda4af; }
-
     .song-item[data-cat="FANTEZİ"] {
       background: linear-gradient(135deg, rgba(124, 58, 237, 0.38), rgba(147, 51, 234, 0.28));
       border-color: #c084fc;
     }
     .song-item[data-cat="FANTEZİ"] .song-cat { color: #d8b4fe; }
-
     .song-item[data-cat="ARABESK"] {
       background: linear-gradient(135deg, rgba(159, 18, 57, 0.42), rgba(190, 18, 60, 0.30));
       border-color: #fda4af;
     }
     .song-item[data-cat="ARABESK"] .song-cat { color: #fecdd3; }
-
     .song-item[data-cat="ÖZGÜN"] {
       background: linear-gradient(135deg, rgba(8, 145, 178, 0.38), rgba(13, 148, 136, 0.28));
       border-color: #2dd4bf;
     }
     .song-item[data-cat="ÖZGÜN"] .song-cat { color: #5eead4; }
-
     .song-item[data-cat="POP"] {
       background: linear-gradient(135deg, rgba(219, 39, 119, 0.38), rgba(236, 72, 153, 0.28));
       border-color: #f472b6;
@@ -411,9 +431,7 @@
       color: var(--chord);
       font-weight: 700;
     }
-    .stanza-gap {
-      height: 8px;
-    }
+    .stanza-gap { height: 8px; }
 
     .editor { display: none; flex-direction: column; gap: 10px; margin-top: 12px; }
     .editor.open { display: flex; }
@@ -434,23 +452,22 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* Uygulama İçi Arama Motoru Modalı */
     .search-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 7, 18, 0.78);
+      background: rgba(3, 7, 18, 0.82);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 120;
     }
     .search-modal-backdrop.open { display: flex; }
     .search-modal {
       width: 100%;
       max-width: 720px;
-      max-height: 84vh;
+      max-height: 86vh;
       background: var(--panel);
       border: 1px solid var(--accent);
       border-radius: 14px;
@@ -489,10 +506,7 @@
       border-color: var(--accent);
       font-weight: 700;
     }
-    .search-modal-meta {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .search-modal-meta { font-size: 12px; color: var(--muted); }
     .search-modal-results {
       flex: 1;
       overflow-y: auto;
@@ -564,9 +578,7 @@
         padding: 18px 14px;
         font-size: 17px;
       }
-      body.mobile-cat-list .layout {
-        display: block;
-      }
+      body.mobile-cat-list .layout { display: block; }
       body.mobile-cat-list aside {
         max-height: none;
         flex: 1;
@@ -576,17 +588,12 @@
       body.mobile-cat-list .mobile-back-bar,
       body.mobile-cat-list .sheet-head,
       body.mobile-cat-list .key-bar,
-      body.mobile-cat-list .search-row,
       body.mobile-cat-list #songCount,
       body.mobile-cat-list .song-cat {
         display: none !important;
       }
-      body.mobile-cat-list .song-item {
-        padding: 12px 14px;
-      }
-      body.mobile-cat-list .song-title {
-        font-size: 15px;
-      }
+      body.mobile-cat-list .song-item { padding: 12px 14px; }
+      body.mobile-cat-list .song-title { font-size: 15px; }
       body.mobile-reader-open {
         overflow: hidden;
         height: 100dvh;
@@ -597,9 +604,7 @@
       body.mobile-reader-open .sheet-head {
         display: none !important;
       }
-      body.mobile-reader-open .layout {
-        display: block;
-      }
+      body.mobile-reader-open .layout { display: block; }
       body.mobile-reader-open main {
         position: fixed;
         inset: 0;
@@ -614,9 +619,7 @@
         border-radius: 10px;
         min-height: calc(100dvh - 12px);
       }
-      body.mobile-reader-open .mobile-back-bar {
-        display: flex !important;
-      }
+      body.mobile-reader-open .mobile-back-bar { display: flex !important; }
       body.mobile-reader-open .key-bar {
         display: flex !important;
         flex-wrap: nowrap;
@@ -626,10 +629,7 @@
         padding: 4px 6px;
         gap: 4px;
       }
-      body.mobile-reader-open .key-bar span {
-        font-size: 11px;
-        flex-shrink: 0;
-      }
+      body.mobile-reader-open .key-bar span { font-size: 11px; flex-shrink: 0; }
       body.mobile-reader-open .key-bar button {
         padding: 4px 7px;
         min-width: 32px;
@@ -671,10 +671,14 @@
   <div class="layout">
     <aside>
       <div class="cats" id="catBar"></div>
-      <div class="search-row">
-        <input id="searchInput" type="search" placeholder="Şarkı veya akor ara..." />
-        <button id="inAppSearchBtn" type="button" title="Uygulama içi arama motorunu aç">Ara</button>
-        <button id="googleSearchBtn" type="button" title="Google'da akor ara">Google</button>
+      <div class="search-box">
+        <div class="search-row">
+          <input id="searchInput" type="search" enterkeyhint="search" placeholder="Arama metni yazın..." />
+        </div>
+        <div class="search-actions">
+          <button id="inAppSearchBtn" type="button" title="Sadece uygulama içinde ara">Uygulama İçi Ara</button>
+          <button id="webSearchBtn" type="button" title="Sadece Google'da ara">İnternette Ara</button>
+        </div>
       </div>
       <div id="songCount">0 şarkı</div>
       <div id="songList"></div>
@@ -743,15 +747,14 @@
     </main>
   </div>
 
-  <!-- Uygulama İçi Arama Motoru Modalı -->
   <div id="searchModalBackdrop" class="search-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">
     <div class="search-modal">
       <div class="search-modal-head">
-        <h3 id="searchModalTitle">Uygulama İçi Arama Motoru</h3>
+        <h3 id="searchModalTitle">Uygulama İçi Arama</h3>
         <button id="closeSearchModalBtn" type="button">Kapat</button>
       </div>
       <div class="search-modal-form">
-        <input id="modalSearchInput" type="search" placeholder="Şarkı adı, söz veya akor yazın (ör. Am, Gesi, Yakamoz)..." />
+        <input id="modalSearchInput" type="search" enterkeyhint="search" placeholder="Şarkı adı, söz veya akor yazın..." />
         <button id="clearModalSearchBtn" type="button">Temizle</button>
       </div>
       <div class="search-scope-bar">
@@ -799,7 +802,7 @@
     }
 
     function isCategoryHomeActive() {
-      return !getSelectedSong() && !state.editing && state.category === "TÜMÜ" && !state.search.trim();
+      return !getSelectedSong() && !state.editing && state.category === "TÜMÜ";
     }
 
     function syncLayoutClasses() {
@@ -832,8 +835,6 @@
     function goHome() {
       state.selectedId = null;
       state.category = "TÜMÜ";
-      state.search = "";
-      if ($("searchInput")) $("searchInput").value = "";
       state.editing = false;
       state.mobileReaderOpen = false;
       render();
@@ -1217,14 +1218,7 @@
         return;
       }
       sortSongsAlphabetically();
-      const q = state.search.trim().toLocaleLowerCase("tr");
-      const filtered = state.songs.filter((s) => {
-        const catOk = state.category === "TÜMÜ" || s.category === state.category;
-        const text = getSongLyrics(s);
-        const label = s.title || (s.isDraft ? "Yeni Şarkı" : "");
-        const searchOk = !q || label.toLocaleLowerCase("tr").includes(q) || text.toLocaleLowerCase("tr").includes(q);
-        return catOk && searchOk;
-      });
+      const filtered = state.songs.filter((s) => state.category === "TÜMÜ" || s.category === state.category);
 
       const catOrder = new Map(CATEGORIES.slice(1).map((c, idx) => [c, idx]));
       filtered.sort((a, b) => {
@@ -1386,6 +1380,14 @@
       $("searchModalBackdrop")?.classList.remove("open");
     }
 
+    function openWebSearch() {
+      const typed = ($("searchInput")?.value || "").trim();
+      const title = (state.editing ? $("editTitle")?.value : getSelectedSong()?.title || "").trim();
+      const q = typed || (title ? `${title} akor` : "akor");
+      const query = /akor/i.test(q) ? q : `${q} akor`;
+      window.open("https://www.google.com/search?q=" + encodeURIComponent(query), "_blank", "noopener");
+    }
+
     function render() {
       try { renderCategories(); } catch {}
       try { renderList(); } catch {}
@@ -1426,24 +1428,30 @@
 
       $("weatherBtn").onclick = () => window.open("https://www.mgm.gov.tr/", "_blank", "noopener");
       $("inAppSearchBtn").onclick = openSearchModal;
+      $("webSearchBtn").onclick = openWebSearch;
       $("closeSearchModalBtn").onclick = closeSearchModal;
       $("searchModalBackdrop").onclick = (e) => {
         if (e.target === $("searchModalBackdrop")) closeSearchModal();
+      };
+      $("searchInput").oninput = (e) => {
+        state.search = e.target.value;
+      };
+      $("searchInput").onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          openSearchModal();
+        }
       };
       $("modalSearchInput").oninput = (e) => {
         state.search = e.target.value;
         if ($("searchInput")) $("searchInput").value = e.target.value;
         renderSearchModal();
-        renderList();
-        syncLayoutClasses();
       };
       $("clearModalSearchBtn").onclick = () => {
         state.search = "";
         if ($("modalSearchInput")) $("modalSearchInput").value = "";
         if ($("searchInput")) $("searchInput").value = "";
         renderSearchModal();
-        renderList();
-        syncLayoutClasses();
         $("modalSearchInput")?.focus();
       };
       document.querySelectorAll(".search-scope-bar button[data-scope]").forEach((btn) => {
@@ -1460,15 +1468,6 @@
           closeSearchModal();
         }
       });
-
-      $("googleSearchBtn").onclick = () => {
-        const typed = $("searchInput").value.trim();
-        const title = (state.editing ? $("editTitle")?.value : getSelectedSong()?.title || "").trim();
-        const q = typed || (title ? `${title} akor` : "akor");
-        const query = /akor/i.test(q) ? q : `${q} akor`;
-        window.open("https://www.google.com/search?q=" + encodeURIComponent(query), "_blank", "noopener");
-      };
-      $("searchInput").oninput = (e) => { state.search = e.target.value; renderList(); syncLayoutClasses(); };
 
       $("refreshBtn").onclick = async () => {
         showToast("Yenileniyor...");
